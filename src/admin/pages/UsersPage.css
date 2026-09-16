@@ -1,0 +1,230 @@
+/* ── UsersPage.css ─────────────────────────────────────────── */
+
+/* ── Table overrides ─────────────────────────────────────── */
+.users-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+/* Đảm bảo mỗi hàng có chiều cao nhất quán và border rõ ràng */
+.users-table tbody tr.user-row {
+  border-bottom: 1px solid var(--divider);
+  transition: background 0.15s;
+}
+
+.users-table tbody tr.user-row:last-child {
+  border-bottom: none;
+}
+
+.users-table tbody tr.user-row:hover {
+  background: var(--surface-hover);
+}
+
+/* Trạng thái rỗng / loading */
+.table-state-cell {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.table-empty {
+  color: var(--text-dim);
+}
+
+/* ── Username column ─────────────────────────────────────── */
+.user-username {
+  font-weight: 600;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.2px;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Display name cell ───────────────────────────────────── */
+.user-display-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.user-avatar {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.user-display-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Wallet cells ────────────────────────────────────────── */
+.wallet-coins {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--warning);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.wallet-gems {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--info);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+/* ── Date cell ───────────────────────────────────────────── */
+.user-date {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ── Action column ───────────────────────────────────────── */
+.row-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Badge dot fix ───────────────────────────────────────── */
+.badge-success .badge-dot { background: var(--success); }
+.badge-error   .badge-dot { background: var(--error);   }
+
+/* ── User Detail Modal ───────────────────────────────────── */
+.user-detail-modal {
+  max-width: 500px;
+  width: 100%;
+}
+
+/* Hero section: big avatar + name */
+.user-detail-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px 0 20px;
+  border-bottom: 1px solid var(--divider);
+  margin-bottom: 6px;
+}
+
+.user-detail-big-avatar {
+  width: 60px;
+  height: 60px;
+  min-width: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+  color: white;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
+}
+
+.user-detail-hero-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.3;
+}
+
+.user-detail-hero-username {
+  font-size: 13px;
+  color: var(--text-dim);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+
+.user-detail-loading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Info rows */
+.user-detail-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--divider);
+  gap: 16px;
+  font-size: 13.5px;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-key {
+  color: var(--text-muted);
+  font-weight: 500;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.detail-value {
+  color: var(--text);
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+
+.detail-mono {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.detail-coins {
+  color: var(--warning);
+  font-family: var(--mono);
+}
+
+.detail-gems {
+  color: var(--info);
+  font-family: var(--mono);
+}
+
+/* ── Responsive ──────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .users-table {
+    table-layout: auto;
+  }
+  .user-detail-hero {
+    flex-direction: column;
+    text-align: center;
+  }
+}

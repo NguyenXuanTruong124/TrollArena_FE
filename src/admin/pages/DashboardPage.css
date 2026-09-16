@@ -1,0 +1,76 @@
+/* ── DashboardPage.css ─────────────────────────────────────── */
+
+/* Two-column section layout */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+/* Server status list */
+.server-list-item {
+  padding: 14px var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.server-list-item + .server-list-item {
+  border-top: 1px solid var(--divider);
+}
+
+.server-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.server-name   { font-weight: 600; font-size: 13px; color: var(--text); }
+.server-detail { font-size: 11.5px; color: var(--text-dim); margin-top: 1px; }
+
+.server-load-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.server-load-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+/* User avatar in table */
+.user-row-avatar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-avatar-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: white;
+}
+
+.user-row-info { display: flex; flex-direction: column; }
+.user-row-name  { font-weight: 600; font-size: 13px; color: var(--text); }
+.user-row-email { font-size: 11.5px; color: var(--text-dim); }
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 479px) {
+  .server-list-item { padding: 12px var(--sp-3); }
+}
