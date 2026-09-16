@@ -19,8 +19,10 @@ console.log(`🚀 ${config.app.name} v${config.app.version} running on ${config.
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      {/* Mở lên sẽ chạy trang Login đầu tiên */}
+      <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/home" element={<HomePage />} />
 
       {/* Admin routes — yêu cầu đăng nhập */}
       <Route
