@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import authService from '@/services/authService'
 import './LoginPage.css'
 
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const from = location.state?.from || '/admin'
+  const from = location.state?.from || null
 
   const [form, setForm] = useState({ username: '', password: '' })
   const [showPassword, setShowPassword] = useState(false)
@@ -17,7 +17,9 @@ export default function LoginPage() {
   // Nếu đã đăng nhập rồi thì redirect luôn
   useEffect(() => {
     if (authService.isAuthenticated()) {
-      navigate(from, { replace: true })
+      const user = authService.getCurrentUser()
+      const target = from || (user?.role === 'admin' ? '/admin' : '/topup')
+      navigate(target, { replace: true })
     }
   }, [navigate, from])
 
@@ -42,16 +44,21 @@ export default function LoginPage() {
         password: form.password,
       })
 
-      // Kiểm tra role admin
       const user = res?.user
-      if (user && user.role !== 'admin') {
+      // Chỉ chặn nếu cố tình truy cập vào trang Admin mà tài khoản không phải admin
+      if (from && from.startsWith('/admin') && user && user.role !== 'admin') {
         await authService.logout()
         setError('Tài khoản này không có quyền truy cập trang quản trị.')
         triggerShake()
         return
       }
 
-      navigate(from, { replace: true })
+      // Phát event đồng bộ đăng nhập cho toàn bộ ứng dụng
+      window.dispatchEvent(new Event('auth-change'))
+
+      // Điều hướng: Nếu có trang trước đó thì đến trang đó, nếu không: admin -> /admin, user -> /topup
+      const targetDestination = from || (user?.role === 'admin' ? '/admin' : '/topup')
+      navigate(targetDestination, { replace: true })
     } catch (err) {
       const msg =
         err.response?.data?.message ||
@@ -88,7 +95,9 @@ export default function LoginPage() {
             <div className="login-logo-glow" />
           </div>
           <h1 className="login-title">TrollArena</h1>
-          <p className="login-subtitle">Admin Portal</p>
+          <p className="login-subtitle">
+            {from && from.startsWith('/admin') ? 'Admin Portal' : 'Cổng Đăng Nhập & Nạp Gems'}
+          </p>
         </div>
 
         {/* Form */}
@@ -169,8 +178,18 @@ export default function LoginPage() {
           </button>
         </form>
 
+        <div className="login-quick-links" style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '16px', fontSize: '13px' }}>
+          <Link to="/" style={{ color: '#a855f7', textDecoration: 'none', fontWeight: '500' }}>
+            🏠 Về Trang Chủ
+          </Link>
+          <span style={{ color: 'rgba(255,255,255,0.2)' }}>|</span>
+          <Link to="/topup" style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}>
+            💎 Gói Nạp Gems
+          </Link>
+        </div>
+
         <p className="login-footer">
-          TrollArena Admin &copy; 2026 — Chỉ dành cho quản trị viên
+          TrollArena &copy; 2026 — Đấu Trường Lầy Lội Nhất Vũ Trụ
         </p>
       </div>
     </div>

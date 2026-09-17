@@ -70,6 +70,26 @@ const authService = {
   },
 
   /**
+   * Lấy thông tin người dùng hiện tại từ backend (GET /api/users/me)
+   * Cập nhật thông tin chi tiết và số dư ví (wallet: { coins, gems })
+   */
+  getProfile: async () => {
+    try {
+      const res = await axiosInstance.get('/api/users/me')
+      const user = res?.user || res?.data || res
+      if (user && (user.id || user.username)) {
+        localStorage.setItem(USER_INFO_KEY, JSON.stringify(user))
+        window.dispatchEvent(new Event('auth-change'))
+        return user
+      }
+    } catch (err) {
+      console.warn('Failed to fetch /api/users/me:', err)
+      return authService.getCurrentUser()
+    }
+    return authService.getCurrentUser()
+  },
+
+  /**
    * Kiểm tra đã đăng nhập chưa
    */
   isAuthenticated: () => {

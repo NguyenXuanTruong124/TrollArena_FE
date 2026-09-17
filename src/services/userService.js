@@ -36,6 +36,15 @@ const userService = {
   updateUserStatus: (userId, status) => {
     return axiosInstance.patch(`/api/admin/users/${userId}/status`, { status })
   },
+
+  /**
+   * Lấy thông tin cá nhân & số dư ví của user hiện tại
+   * GET /api/users/me
+   * @returns {Promise<{ id: string, username: string, displayName: string, role: string, status: string, wallet: { coins: number, gems: number } }>}
+   */
+  getMe: () => {
+    return axiosInstance.get('/api/users/me')
+  },
 }
 
 export default userService

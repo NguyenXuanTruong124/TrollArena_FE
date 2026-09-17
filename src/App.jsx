@@ -1,5 +1,8 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import HomePage from '@/pages/HomePage'
+import TopupPage from '@/pages/TopupPage'
+import PaymentSuccessPage from '@/pages/PaymentSuccessPage'
+import PaymentCancelPage from '@/pages/PaymentCancelPage'
 import LoginPage from '@/pages/LoginPage'
 import AdminLayout from '@/admin/AdminLayout'
 import DashboardPage from '@/admin/pages/DashboardPage'
@@ -19,10 +22,17 @@ console.log(`🚀 ${config.app.name} v${config.app.version} running on ${config.
 function App() {
   return (
     <Routes>
-      {/* Mở lên sẽ chạy trang Login đầu tiên */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
-      <Route path="/login" element={<LoginPage />} />
+      {/* Trang Game & Người chơi */}
+      <Route path="/" element={<HomePage />} />
       <Route path="/home" element={<HomePage />} />
+      <Route path="/topup" element={<TopupPage />} />
+      <Route path="/nap-gems" element={<TopupPage />} />
+      <Route path="/login" element={<LoginPage />} />
+
+      {/* Trang kết quả thanh toán PayOS */}
+      <Route path="/payment/success" element={<PaymentSuccessPage />} />
+      <Route path="/successfulpayment" element={<PaymentSuccessPage />} />
+      <Route path="/payment/cancel" element={<PaymentCancelPage />} />
 
       {/* Admin routes — yêu cầu đăng nhập */}
       <Route
