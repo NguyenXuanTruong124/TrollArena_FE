@@ -11,14 +11,6 @@ const config = {
     name: import.meta.env.VITE_APP_NAME || 'TrollArena',
     version: import.meta.env.VITE_APP_VERSION || '1.0.0',
   },
-  payment: {
-    returnUrl:
-      import.meta.env.VITE_PAYMENT_RETURN_URL ||
-      (typeof window !== 'undefined' ? `${window.location.origin}/payment/success` : 'https://truongnguyen.me/successfulpayment'),
-    cancelUrl:
-      import.meta.env.VITE_PAYMENT_CANCEL_URL ||
-      (typeof window !== 'undefined' ? `${window.location.origin}/payment/cancel` : 'https://truongnguyen.me/payment/cancel'),
-  },
 }
 
 export default config

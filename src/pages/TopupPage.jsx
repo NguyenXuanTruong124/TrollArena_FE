@@ -4,7 +4,6 @@ import { QRCodeSVG } from 'qrcode.react'
 import Navbar from '@/components/Navbar'
 import paymentService from '@/services/paymentService'
 import authService from '@/services/authService'
-import config from '@/utils/config'
 import './TopupPage.css'
 
 const FALLBACK_PACKAGES = [
@@ -223,8 +222,6 @@ export default function TopupPage() {
       const payload = {
         packageId: selectedPackage.id,
         amount: selectedPackage.amountVnd,
-        returnUrl: config.payment.returnUrl,
-        cancelUrl: config.payment.cancelUrl,
       }
 
       const res = await paymentService.createPayment(payload)

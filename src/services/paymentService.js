@@ -1,5 +1,4 @@
 import axiosInstance from './axiosInstance'
-import config from '@/utils/config'
 
 /**
  * Service quản lý nạp tiền & thanh toán (Payments API)
@@ -24,9 +23,10 @@ const paymentService = {
     const payload = {
       packageId: data.packageId,
       amount: data.amount,
-      returnUrl: data.returnUrl || config.payment.returnUrl,
-      cancelUrl: data.cancelUrl || config.payment.cancelUrl,
     }
+    if (data.returnUrl) payload.returnUrl = data.returnUrl
+    if (data.cancelUrl) payload.cancelUrl = data.cancelUrl
+
     return axiosInstance.post('/api/payments', payload)
   },
 
