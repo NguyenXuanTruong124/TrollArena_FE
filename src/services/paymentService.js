@@ -31,6 +31,20 @@ const paymentService = {
   },
 
   /**
+   * Xem lịch sử nạp tiền của người chơi hiện tại (Player Payment History)
+   * GET /api/payments/history
+   * @param {{ page?: number, limit?: number }} [params]
+   * @returns {Promise<{ total: number, page: number, limit: number, totalPages: number, data: Array }>}
+   */
+  getPaymentHistory: (params = {}) => {
+    const query = {
+      page: params.page || 1,
+      limit: params.limit || 20,
+    }
+    return axiosInstance.get('/api/payments/history', { params: query })
+  },
+
+  /**
    * Xem lịch sử giao dịch nạp tiền (Admin Get Transactions)
    * @param {{ page?: number, limit?: number, search?: string, status?: string }} [params]
    * @returns {Promise<{ total: number, page: number, limit: number, totalPages: number, data: Array }>}

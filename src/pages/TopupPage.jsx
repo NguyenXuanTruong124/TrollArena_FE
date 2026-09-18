@@ -345,9 +345,14 @@ export default function TopupPage() {
                 🔑 Đăng Nhập Ngay
               </Link>
             ) : (
-              <div className="auth-confirmed">
-                <span className="confirmed-dot" />
-                Đã kết nối tài khoản
+              <div className="user-bar-actions">
+                <Link to="/payment/history" className="topup-history-link-btn" title="Xem lịch sử giao dịch">
+                  📜 Lịch Sử Nạp
+                </Link>
+                <div className="auth-confirmed">
+                  <span className="confirmed-dot" />
+                  Đã kết nối
+                </div>
               </div>
             )}
           </div>

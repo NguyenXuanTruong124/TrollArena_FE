@@ -149,6 +149,13 @@ export default function Navbar() {
                 >
                   💎 Nạp Thêm Gems
                 </Link>
+                <Link
+                  to="/payment/history"
+                  className="ta-menu-item"
+                  onClick={() => setUserMenuOpen(false)}
+                >
+                  📜 Lịch Sử Giao Dịch
+                </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -189,6 +196,11 @@ export default function Navbar() {
           <Link to="/topup" onClick={() => setMobileMenuOpen(false)}>
             💎 Gói Nạp Gems
           </Link>
+          {currentUser && (
+            <Link to="/payment/history" onClick={() => setMobileMenuOpen(false)}>
+              📜 Lịch Sử Giao Dịch
+            </Link>
+          )}
           <a href="/#download" onClick={() => setMobileMenuOpen(false)}>
             Tải Game
           </a>

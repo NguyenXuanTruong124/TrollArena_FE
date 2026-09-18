@@ -3,6 +3,7 @@ import HomePage from '@/pages/HomePage'
 import TopupPage from '@/pages/TopupPage'
 import PaymentSuccessPage from '@/pages/PaymentSuccessPage'
 import PaymentCancelPage from '@/pages/PaymentCancelPage'
+import PaymentHistoryPage from '@/pages/PaymentHistoryPage'
 import LoginPage from '@/pages/LoginPage'
 import AdminLayout from '@/admin/AdminLayout'
 import DashboardPage from '@/admin/pages/DashboardPage'
@@ -27,6 +28,8 @@ function App() {
       <Route path="/home" element={<HomePage />} />
       <Route path="/topup" element={<TopupPage />} />
       <Route path="/nap-gems" element={<TopupPage />} />
+      <Route path="/payment/history" element={<PaymentHistoryPage />} />
+      <Route path="/history" element={<PaymentHistoryPage />} />
       <Route path="/login" element={<LoginPage />} />
 
       {/* Trang kết quả thanh toán PayOS */}
