@@ -45,6 +45,16 @@ const paymentService = {
   },
 
   /**
+   * Hủy đơn nạp tiền (Cancel Payment Order)
+   * POST /api/payments/:orderCode/cancel
+   * @param {string|number} orderCode
+   * @returns {Promise<{ message: string, transactionId: string, orderCode: string, status: string }>}
+   */
+  cancelPayment: (orderCode) => {
+    return axiosInstance.post(`/api/payments/${orderCode}/cancel`)
+  },
+
+  /**
    * Xem lịch sử giao dịch nạp tiền (Admin Get Transactions)
    * @param {{ page?: number, limit?: number, search?: string, status?: string }} [params]
    * @returns {Promise<{ total: number, page: number, limit: number, totalPages: number, data: Array }>}

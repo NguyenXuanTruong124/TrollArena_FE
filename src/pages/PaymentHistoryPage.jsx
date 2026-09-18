@@ -16,9 +16,42 @@ export default function PaymentHistoryPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [copiedId, setCopiedId] = useState(null)
+  const [cancellingCode, setCancellingCode] = useState(null)
+  const [cancelSuccessMsg, setCancelSuccessMsg] = useState('')
 
   const currentUser = authService.getCurrentUser()
   const isAuthenticated = authService.isAuthenticated()
+
+  const handleCancelOrder = async (orderCode) => {
+    if (!window.confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${orderCode} không?`)) {
+      return
+    }
+
+    try {
+      setCancellingCode(orderCode)
+      setError('')
+      const res = await paymentService.cancelPayment(orderCode)
+      setCancelSuccessMsg(res?.message || 'Hủy đơn nạp tiền thành công!')
+      // Cập nhật trạng thái trực tiếp trong danh sách giao dịch
+      setHistory((prev) =>
+        prev.map((item) =>
+          item.orderCode === orderCode || item.transactionId === orderCode
+            ? { ...item, status: 'cancelled' }
+            : item
+        )
+      )
+      setTimeout(() => setCancelSuccessMsg(''), 4000)
+    } catch (err) {
+      console.error('Cancel order error:', err)
+      const msg =
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        'Không thể hủy đơn nạp. Vui lòng thử lại.'
+      setError(msg)
+    } finally {
+      setCancellingCode(null)
+    }
+  }
 
   const loadHistory = useCallback(async (currentPage = 1) => {
     if (!authService.isAuthenticated()) {
@@ -202,6 +235,13 @@ export default function PaymentHistoryPage() {
               </button>
             </div>
 
+            {cancelSuccessMsg && (
+              <div className="history-success-alert" role="alert">
+                <span>✓</span>
+                <span>{cancelSuccessMsg}</span>
+              </div>
+            )}
+
             {error && (
               <div className="history-error-alert" role="alert">
                 <span>⚠️</span>
@@ -246,6 +286,7 @@ export default function PaymentHistoryPage() {
                         const isCompleted = item.status?.toLowerCase() === 'completed'
                         const isCancelled = item.status?.toLowerCase() === 'cancelled'
                         const isPending = item.status?.toLowerCase() === 'pending'
+                        const isCancellingThis = cancellingCode === (item.orderCode || item.transactionId)
 
                         return (
                           <tr key={item.transactionId || item.orderCode}>
@@ -289,9 +330,19 @@ export default function PaymentHistoryPage() {
                                 </span>
                               )}
                               {isPending && (
-                                <span className="status-badge status-pending">
-                                  <span className="dot" /> Đang chờ
-                                </span>
+                                <div className="status-pending-cell">
+                                  <span className="status-badge status-pending">
+                                    <span className="dot" /> Đang chờ
+                                  </span>
+                                  <button
+                                    className="btn-cancel-pending"
+                                    onClick={() => handleCancelOrder(item.orderCode || item.transactionId)}
+                                    disabled={isCancellingThis}
+                                    title="Hủy đơn giao dịch này"
+                                  >
+                                    {isCancellingThis ? 'Đang hủy...' : '✕ Hủy đơn'}
+                                  </button>
+                                </div>
                               )}
                               {!isCompleted && !isCancelled && !isPending && (
                                 <span className="status-badge status-other">

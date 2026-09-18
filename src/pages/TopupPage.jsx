@@ -90,6 +90,7 @@ export default function TopupPage() {
   const [isPaidSuccess, setIsPaidSuccess] = useState(false)
   const [copiedField, setCopiedField] = useState(null)
   const [checkingManual, setCheckingManual] = useState(false)
+  const [cancellingOrder, setCancellingOrder] = useState(false)
 
   const [currentUser, setCurrentUser] = useState(authService.getCurrentUser())
   const isAuthenticated = authService.isAuthenticated()
@@ -272,6 +273,26 @@ export default function TopupPage() {
       }
     } finally {
       setCheckingManual(false)
+    }
+  }
+
+  // Hủy đơn nạp tiền
+  const handleCancelOrder = async () => {
+    if (!paymentResult?.orderCode) {
+      setPaymentResult(null)
+      return
+    }
+
+    if (window.confirm(`Bạn có chắc chắn muốn hủy đơn nạp #${paymentResult.orderCode} không?`)) {
+      try {
+        setCancellingOrder(true)
+        await paymentService.cancelPayment(paymentResult.orderCode)
+      } catch (err) {
+        console.warn('Cancel payment error:', err)
+      } finally {
+        setCancellingOrder(false)
+        setPaymentResult(null)
+      }
     }
   }
 
@@ -546,8 +567,10 @@ export default function TopupPage() {
                 </span>
                 <button
                   className="qr-close-btn"
-                  onClick={() => setPaymentResult(null)}
-                  aria-label="Close"
+                  onClick={handleCancelOrder}
+                  disabled={cancellingOrder}
+                  aria-label="Đóng hoặc hủy giao dịch"
+                  title="Đóng / Hủy đơn giao dịch"
                 >
                   ✕
                 </button>
@@ -692,9 +715,17 @@ export default function TopupPage() {
                     <button
                       className="btn-check-manual"
                       onClick={handleCheckManual}
-                      disabled={checkingManual}
+                      disabled={checkingManual || cancellingOrder}
                     >
                       {checkingManual ? 'Đang kiểm tra...' : '🔄 Tôi Đã Chuyển Khoản'}
+                    </button>
+
+                    <button
+                      className="btn-cancel-modal-order"
+                      onClick={handleCancelOrder}
+                      disabled={cancellingOrder || checkingManual}
+                    >
+                      {cancellingOrder ? 'Đang hủy...' : '✕ Hủy Đơn Nạp'}
                     </button>
 
                     {paymentResult.checkoutUrl && (
@@ -704,7 +735,7 @@ export default function TopupPage() {
                         rel="noreferrer"
                         className="btn-open-payos"
                       >
-                        Mở PayOS Cổng Phụ ↗
+                        Mở Cổng PayOS ↗
                       </a>
                     )}
                   </div>

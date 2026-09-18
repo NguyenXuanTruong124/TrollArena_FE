@@ -933,6 +933,31 @@
   box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
 }
 
+.btn-cancel-modal-order {
+  padding: 12px 18px;
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+  font-family: inherit;
+}
+
+.btn-cancel-modal-order:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.3);
+  color: #ffffff;
+  border-color: #ef4444;
+}
+
+.btn-cancel-modal-order:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .btn-open-payos {
   padding: 12px 18px;
   background: rgba(255, 255, 255, 0.06);
