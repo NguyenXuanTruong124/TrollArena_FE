@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import HomePage from '@/pages/HomePage'
 import TopupPage from '@/pages/TopupPage'
 import PaymentSuccessPage from '@/pages/PaymentSuccessPage'
@@ -16,11 +17,43 @@ import GameServersPage from '@/admin/pages/GameServersPage'
 import AppVersionsPage from '@/admin/pages/AppVersionsPage'
 import MapsPage from '@/admin/pages/MapsPage'
 import ProtectedRoute from '@/components/ProtectedRoute'
+import authService from '@/services/authService'
 import config from '@/utils/config'
 
 console.log(`🚀 ${config.app.name} v${config.app.version} running on ${config.api.baseUrl}`)
 
 function App() {
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  // Xử lý tự động đăng nhập khi mở web từ Game qua SSO ticket
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const ticket = params.get('ticket') || params.get('sso_ticket')
+    if (ticket) {
+      authService
+        .ssoLogin(ticket)
+        .then(() => {
+          params.delete('ticket')
+          params.delete('sso_ticket')
+          const remaining = params.toString()
+          const target =
+            location.pathname.includes('/topup') || location.pathname.includes('/nap-gems')
+              ? location.pathname + (remaining ? `?${remaining}` : '')
+              : '/topup' + (remaining ? `?${remaining}` : '')
+          navigate(target, { replace: true })
+        })
+        .catch((err) => {
+          console.warn('[SSO] Đăng nhập tự động thất bại hoặc ticket hết hạn:', err)
+          params.delete('ticket')
+          params.delete('sso_ticket')
+          const remaining = params.toString()
+          const target = location.pathname + (remaining ? '?' + remaining : '')
+          navigate(target, { replace: true })
+        })
+    }
+  }, [location.search])
+
   return (
     <Routes>
       {/* Trang Game & Người chơi */}

@@ -4,13 +4,54 @@ import config from '@/utils/config'
 export const ACCESS_TOKEN_KEY = 'access_token'
 export const REFRESH_TOKEN_KEY = 'refresh_token'
 export const USER_INFO_KEY = 'user_info'
+export const AUTH_EXPIRES_AT_KEY = 'auth_expires_at'
+
+/**
+ * Xóa sạch thông tin phiên đăng nhập
+ */
+export const clearAuthStorage = () => {
+  sessionStorage.removeItem(ACCESS_TOKEN_KEY)
+  sessionStorage.removeItem(REFRESH_TOKEN_KEY)
+  sessionStorage.removeItem(USER_INFO_KEY)
+  sessionStorage.removeItem(AUTH_EXPIRES_AT_KEY)
+  // Xóa cả localStorage cũ nếu có
+  localStorage.removeItem(ACCESS_TOKEN_KEY)
+  localStorage.removeItem(REFRESH_TOKEN_KEY)
+  localStorage.removeItem(USER_INFO_KEY)
+  localStorage.removeItem(AUTH_EXPIRES_AT_KEY)
+  window.dispatchEvent(new Event('auth-change'))
+}
+
+/**
+ * Lấy token và tự động kiểm tra thời hạn 30 phút
+ */
+export const getStoredToken = () => {
+  const expiresAt = sessionStorage.getItem(AUTH_EXPIRES_AT_KEY)
+  if (expiresAt && Date.now() > Number(expiresAt)) {
+    clearAuthStorage()
+    return null
+  }
+  return sessionStorage.getItem(ACCESS_TOKEN_KEY)
+}
+
+/**
+ * Lấy Base URL thông minh: Nếu đang chạy trên localhost/127.0.0.1 thì gọi Backend local http://localhost:3000
+ */
+export const getApiBaseUrl = () => {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return 'http://localhost:3000'
+    }
+  }
+  return config.api.baseUrl || 'https://api-capstone-mini.kaelvercula.me'
+}
 
 /**
  * Axios instance tập trung với logging debug & refresh token tự động
- * Gọi trực tiếp tới Backend API URL được cấu hình từ .env
  */
 const axiosInstance = axios.create({
-  baseURL: config.api.baseUrl || 'https://api-capstone-mini.kaelvercula.me',
+  baseURL: getApiBaseUrl(),
   timeout: config.api.timeout,
   headers: {
     'Content-Type': 'application/json',
@@ -35,12 +76,11 @@ const processQueue = (error, token = null) => {
 // ── 1. Request Interceptor ──────────────────────────────────────
 axiosInstance.interceptors.request.use(
   (requestConfig) => {
-    const token = localStorage.getItem(ACCESS_TOKEN_KEY)
+    const token = getStoredToken()
     if (token && !requestConfig.headers.Authorization) {
       requestConfig.headers.Authorization = `Bearer ${token}`
     }
 
-    // Debug logging trong môi trường Dev
     if (import.meta.env.DEV) {
       const method = (requestConfig.method || 'GET').toUpperCase()
       const url = requestConfig.url
@@ -59,7 +99,6 @@ axiosInstance.interceptors.request.use(
 // ── 2. Response Interceptor ─────────────────────────────────────
 axiosInstance.interceptors.response.use(
   (response) => {
-    // Debug logging trong môi trường Dev
     if (import.meta.env.DEV) {
       const method = (response.config.method || 'GET').toUpperCase()
       const url = response.config.url
@@ -87,12 +126,15 @@ axiosInstance.interceptors.response.use(
 
     // Xử lý 401 Unauthorized và refresh token
     if (error.response?.status === 401 && !originalRequest._retry) {
-      // Không lặp lại nếu chính request refresh-token bị lỗi 401
       if (originalRequest.url?.includes('/api/auth/refresh-token')) {
-        localStorage.removeItem(ACCESS_TOKEN_KEY)
-        localStorage.removeItem(REFRESH_TOKEN_KEY)
-        localStorage.removeItem(USER_INFO_KEY)
+        clearAuthStorage()
         return Promise.reject(error)
+      }
+
+      const expiresAt = sessionStorage.getItem(AUTH_EXPIRES_AT_KEY)
+      if (expiresAt && Date.now() > Number(expiresAt)) {
+        clearAuthStorage()
+        return Promise.reject(new Error('Phiên đăng nhập đã hết hạn (30 phút). Vui lòng đăng nhập lại.'))
       }
 
       if (isRefreshing) {
@@ -109,17 +151,15 @@ axiosInstance.interceptors.response.use(
       originalRequest._retry = true
       isRefreshing = true
 
-      const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY)
+      const refreshToken = sessionStorage.getItem(REFRESH_TOKEN_KEY)
       if (!refreshToken) {
         isRefreshing = false
-        localStorage.removeItem(ACCESS_TOKEN_KEY)
-        localStorage.removeItem(USER_INFO_KEY)
+        clearAuthStorage()
         return Promise.reject(error)
       }
 
       try {
-        // Gọi API refresh token
-        const res = await axios.post(`${config.api.baseUrl}/api/auth/refresh-token`, {
+        const res = await axios.post(`${getApiBaseUrl()}/api/auth/refresh-token`, {
           refreshToken,
         })
 
@@ -127,10 +167,11 @@ axiosInstance.interceptors.response.use(
         const newRefreshToken = res.data?.refreshToken
 
         if (newAccessToken) {
-          localStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken)
+          sessionStorage.setItem(ACCESS_TOKEN_KEY, newAccessToken)
           if (newRefreshToken) {
-            localStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken)
+            sessionStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken)
           }
+          sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + 30 * 60 * 1000))
 
           axiosInstance.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`
@@ -140,9 +181,7 @@ axiosInstance.interceptors.response.use(
         }
       } catch (refreshErr) {
         processQueue(refreshErr, null)
-        localStorage.removeItem(ACCESS_TOKEN_KEY)
-        localStorage.removeItem(REFRESH_TOKEN_KEY)
-        localStorage.removeItem(USER_INFO_KEY)
+        clearAuthStorage()
         return Promise.reject(refreshErr)
       } finally {
         isRefreshing = false

@@ -1,11 +1,10 @@
 import { createSlice } from '@reduxjs/toolkit'
-
-const ACCESS_TOKEN_KEY = 'access_token'
+import { ACCESS_TOKEN_KEY, USER_INFO_KEY, AUTH_EXPIRES_AT_KEY, clearAuthStorage, getStoredToken } from '@/services/axiosInstance'
 
 const initialState = {
   user: null,
-  token: localStorage.getItem(ACCESS_TOKEN_KEY) || null,
-  isAuthenticated: false,
+  token: getStoredToken(),
+  isAuthenticated: Boolean(getStoredToken()),
   loading: false,
   error: null,
 }
@@ -19,13 +18,18 @@ const authSlice = createSlice({
       state.user = user
       state.token = token
       state.isAuthenticated = true
-      localStorage.setItem(ACCESS_TOKEN_KEY, token)
+      sessionStorage.setItem(ACCESS_TOKEN_KEY, token)
+      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + 30 * 60 * 1000))
+      if (user) {
+        sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(user))
+      }
+      window.dispatchEvent(new Event('auth-change'))
     },
     logout: (state) => {
       state.user = null
       state.token = null
       state.isAuthenticated = false
-      localStorage.removeItem(ACCESS_TOKEN_KEY)
+      clearAuthStorage()
     },
     setLoading: (state, action) => {
       state.loading = action.payload

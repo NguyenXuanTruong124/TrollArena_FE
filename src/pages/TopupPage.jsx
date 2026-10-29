@@ -93,18 +93,20 @@ export default function TopupPage() {
   const [cancellingOrder, setCancellingOrder] = useState(false)
 
   const [currentUser, setCurrentUser] = useState(authService.getCurrentUser())
-  const isAuthenticated = authService.isAuthenticated()
+  const isAuthenticated = Boolean(currentUser && authService.isAuthenticated())
 
   // Đồng bộ và làm mới thông tin số dư người dùng
   useEffect(() => {
-    const updateUser = () => setCurrentUser(authService.getCurrentUser())
-    updateUser()
-
-    if (authService.isAuthenticated()) {
-      authService.getProfile().then((u) => {
-        if (u) setCurrentUser(u)
-      }).catch(() => {})
+    const updateUser = () => {
+      const u = authService.getCurrentUser()
+      setCurrentUser(u)
+      if (u) {
+        authService.getProfile().then((fresh) => {
+          if (fresh) setCurrentUser(fresh)
+        }).catch(() => {})
+      }
     }
+    updateUser()
 
     window.addEventListener('storage', updateUser)
     window.addEventListener('auth-change', updateUser)
@@ -173,13 +175,28 @@ export default function TopupPage() {
     return () => clearInterval(timer)
   }, [paymentResult, countdown, isPaidSuccess])
 
-  // Tự động Polling kiểm tra cộng Gems khi QR Modal đang mở
+  // Tự động Polling kiểm tra trạng thái đơn nạp và cộng Gems khi QR Modal đang mở
   useEffect(() => {
     if (!paymentResult || isPaidSuccess) return
 
+    const orderCode = paymentResult.orderCode || paymentResult.transactionId
     const initialGems = userGems
+
     const interval = setInterval(async () => {
       try {
+        // 1. Chủ động tra cứu trạng thái đơn hàng (backend sẽ gọi PayOS để đồng bộ và cộng Gems nếu đã thanh toán)
+        if (orderCode) {
+          const detail = await paymentService.getPaymentDetail(orderCode)
+          if (detail && (detail.status === 'completed' || detail.status === 'PAID')) {
+            const freshUser = await authService.getProfile()
+            if (freshUser) setCurrentUser(freshUser)
+            setIsPaidSuccess(true)
+            clearInterval(interval)
+            return
+          }
+        }
+
+        // 2. Dự phòng: Kiểm tra xem số Gems có tăng lên không
         const freshUser = await authService.getProfile()
         if (freshUser) {
           const newGems =
@@ -196,7 +213,7 @@ export default function TopupPage() {
       } catch (err) {
         // silent polling catch
       }
-    }, 3000)
+    }, 2500)
 
     return () => clearInterval(interval)
   }, [paymentResult, isPaidSuccess, userGems])
@@ -255,10 +272,22 @@ export default function TopupPage() {
     setTimeout(() => setCopiedField(null), 2000)
   }
 
-  // Kiểm tra thủ công
+  // Kiểm tra thủ công khi người dùng bấm nút "Tôi Đã Chuyển Khoản"
   const handleCheckManual = async () => {
     try {
       setCheckingManual(true)
+      const orderCode = paymentResult?.orderCode || paymentResult?.transactionId
+
+      if (orderCode) {
+        const detail = await paymentService.getPaymentDetail(orderCode)
+        if (detail && (detail.status === 'completed' || detail.status === 'PAID')) {
+          const freshUser = await authService.getProfile()
+          if (freshUser) setCurrentUser(freshUser)
+          setIsPaidSuccess(true)
+          return
+        }
+      }
+
       const freshUser = await authService.getProfile()
       if (freshUser) {
         setCurrentUser(freshUser)
@@ -271,6 +300,8 @@ export default function TopupPage() {
           setIsPaidSuccess(true)
         }
       }
+    } catch (err) {
+      console.warn('Manual payment check error:', err)
     } finally {
       setCheckingManual(false)
     }

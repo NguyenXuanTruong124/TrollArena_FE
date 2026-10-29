@@ -1,4 +1,13 @@
-import axiosInstance, { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, USER_INFO_KEY } from './axiosInstance'
+import axiosInstance, {
+  ACCESS_TOKEN_KEY,
+  REFRESH_TOKEN_KEY,
+  USER_INFO_KEY,
+  AUTH_EXPIRES_AT_KEY,
+  clearAuthStorage,
+  getStoredToken,
+} from './axiosInstance'
+
+const SESSION_LIFETIME_MS = 30 * 60 * 1000 // 30 phút
 
 const authService = {
   /**
@@ -9,13 +18,35 @@ const authService = {
   login: async (credentials) => {
     const data = await axiosInstance.post('/api/auth/login', credentials)
     if (data?.accessToken) {
-      localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken)
+      sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken)
       if (data.refreshToken) {
-        localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken)
+        sessionStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken)
       }
       if (data.user) {
-        localStorage.setItem(USER_INFO_KEY, JSON.stringify(data.user))
+        sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(data.user))
       }
+      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SESSION_LIFETIME_MS))
+      window.dispatchEvent(new Event('auth-change'))
+    }
+    return data
+  },
+
+  /**
+   * Đăng nhập tự động bằng vé SSO từ Game (1 lần, 60s)
+   * @param {string} ticket
+   */
+  ssoLogin: async (ticket) => {
+    const data = await axiosInstance.post('/api/auth/sso-login', { ticket })
+    if (data?.accessToken) {
+      sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken)
+      if (data.refreshToken) {
+        sessionStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken)
+      }
+      if (data.user) {
+        sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(data.user))
+      }
+      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SESSION_LIFETIME_MS))
+      window.dispatchEvent(new Event('auth-change'))
     }
     return data
   },
@@ -25,13 +56,15 @@ const authService = {
    * @param {{ refreshToken?: string }} [params]
    */
   refreshToken: async (params) => {
-    const refreshToken = params?.refreshToken || localStorage.getItem(REFRESH_TOKEN_KEY)
+    const refreshToken = params?.refreshToken || sessionStorage.getItem(REFRESH_TOKEN_KEY)
     const data = await axiosInstance.post('/api/auth/refresh-token', { refreshToken })
     if (data?.accessToken) {
-      localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken)
+      sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken)
       if (data.refreshToken) {
-        localStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken)
+        sessionStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken)
       }
+      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SESSION_LIFETIME_MS))
+      window.dispatchEvent(new Event('auth-change'))
     }
     return data
   },
@@ -43,9 +76,7 @@ const authService = {
     try {
       await axiosInstance.post('/api/auth/logout')
     } finally {
-      localStorage.removeItem(ACCESS_TOKEN_KEY)
-      localStorage.removeItem(REFRESH_TOKEN_KEY)
-      localStorage.removeItem(USER_INFO_KEY)
+      clearAuthStorage()
     }
   },
 
@@ -58,11 +89,12 @@ const authService = {
   },
 
   /**
-   * Lấy thông tin user hiện tại từ localStorage
+   * Lấy thông tin user hiện tại từ sessionStorage (kiểm tra hạn 30 phút)
    */
   getCurrentUser: () => {
     try {
-      const raw = localStorage.getItem(USER_INFO_KEY)
+      if (!authService.isAuthenticated()) return null
+      const raw = sessionStorage.getItem(USER_INFO_KEY)
       return raw ? JSON.parse(raw) : null
     } catch {
       return null
@@ -75,10 +107,11 @@ const authService = {
    */
   getProfile: async () => {
     try {
+      if (!authService.isAuthenticated()) return null
       const res = await axiosInstance.get('/api/users/me')
       const user = res?.user || res?.data || res
       if (user && (user.id || user.username)) {
-        localStorage.setItem(USER_INFO_KEY, JSON.stringify(user))
+        sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(user))
         window.dispatchEvent(new Event('auth-change'))
         return user
       }
@@ -90,10 +123,11 @@ const authService = {
   },
 
   /**
-   * Kiểm tra đã đăng nhập chưa
+   * Kiểm tra đã đăng nhập chưa và token còn hạn trong 30 phút không
    */
   isAuthenticated: () => {
-    return Boolean(localStorage.getItem(ACCESS_TOKEN_KEY))
+    const token = getStoredToken()
+    return Boolean(token)
   },
 }
 

@@ -53,6 +53,14 @@ const paymentService = {
   cancelPayment: (orderCode) => {
     return axiosInstance.post(`/api/payments/${orderCode}/cancel`)
   },
+/**
+   * Tra cứu chi tiết đơn nạp và kích hoạt đồng bộ trạng thái PayOS
+   * GET /api/payments/:transactionId
+   * @param {string|number} orderCodeOrId
+   */
+  getPaymentDetail: (orderCodeOrId) => {
+    return axiosInstance.get(`/api/payments/${orderCodeOrId}`)
+  },
 
   /**
    * Xem lịch sử giao dịch nạp tiền (Admin Get Transactions)
