@@ -1,21 +1,21 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Users, Package, CurrencyDollar, Desktop,
+  Users, Package, CurrencyDollar,
   GameController, ArrowClockwise, WarningCircle,
-  Eye
+  TrendUp, SignIn, Coins, CalendarBlank, ChartBar
 } from '@phosphor-icons/react'
 import {
   userService,
   itemService,
   paymentService,
-  gameServerService,
-  matchService
+  matchService,
+  analyticsService
 } from '@/services'
 import './DashboardPage.css'
 
 /* ── Sub-components ─────────────────────────────────────────── */
-function StatCard({ label, value, subtitle, icon: Icon, color }) {
+function StatCard({ label, value, subtitle, icon: Icon, color, trend }) {
   return (
     <div className="stat-card">
       <div className="stat-card-header">
@@ -26,6 +26,11 @@ function StatCard({ label, value, subtitle, icon: Icon, color }) {
       </div>
       <div className="stat-card-value">{value}</div>
       <div className="stat-card-meta">
+        {trend && (
+          <span className={`stat-change ${trend.isUp ? 'up' : 'down'}`}>
+            {trend.isUp ? '+' : ''}{trend.value}%
+          </span>
+        )}
         <span style={{ color: 'var(--text-dim)', fontSize: 11.5 }}>{subtitle}</span>
       </div>
     </div>
@@ -42,9 +47,6 @@ function StatusBadge({ status }) {
     success:     { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
     pending:     { cls: 'badge-warning', dot: 'var(--warning)', label: 'Chờ xử lý' },
     failed:      { cls: 'badge-error',   dot: 'var(--error)',   label: 'Thất bại' },
-    online:      { cls: 'badge-success', dot: 'var(--success)', label: 'Online' },
-    offline:     { cls: 'badge-muted',   dot: 'var(--text-dim)',label: 'Offline' },
-    maintenance: { cls: 'badge-warning', dot: 'var(--warning)', label: 'Bảo trì' },
   }
   const cfg = map[s] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status || 'Khác' }
   return (
@@ -63,8 +65,15 @@ function getAvatarGradient(id = '') {
 }
 
 const fmtPrice = (v, curr = 'VND') => {
-  if (!v && v !== 0) return '—'
+  if (!v && v !== 0) return '0 VND'
   return `${Number(v).toLocaleString('vi-VN')} ${curr}`
+}
+
+const fmtShortNumber = (val) => {
+  if (!val || val === 0) return '0'
+  if (val >= 1000000) return `${(val / 1000000).toFixed(1).replace('.0', '')}M`
+  if (val >= 1000) return `${(val / 1000).toFixed(0)}k`
+  return String(val)
 }
 
 /* ── Page Component ─────────────────────────────────────────── */
@@ -72,20 +81,45 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState(null)
 
+  // Bộ lọc biểu đồ: 'day' (14 ngày), 'month' (12 tháng), 'year' (các năm)
+  const [timeframe, setTimeframe] = useState('month')
+  // Chỉ số đo: 'revenue' (Doanh thu) hoặc 'logins' (Đăng nhập)
+  const [metricType, setMetricType] = useState('revenue')
+  const [hoveredIndex, setHoveredIndex] = useState(null)
+
   // Metrics
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalItems: 0,
     totalPayments: 0,
-    totalServers: 0,
-    onlineServers: 0,
-    totalPlayers: 0,
     totalMatches: 0,
+  })
+
+  // Analytics Overview (Doanh thu & DAU)
+  const [analytics, setAnalytics] = useState({
+    revenue: {
+      today: 0,
+      thisMonth: 0,
+      lastMonth: 0,
+      total: 0,
+      totalTransactions: 0,
+      growthPercent: 0,
+    },
+    users: {
+      todayActiveUsers: 0,
+      monthActiveUsers: 0,
+      totalUsers: 0,
+      newUsersToday: 0,
+      newUsersThisMonth: 0,
+    },
+    currentYear: new Date().getFullYear(),
+    dailyStats: [],
+    monthlyStats: [],
+    yearlyStats: [],
   })
 
   // Recent lists
   const [recentUsers, setRecentUsers] = useState([])
-  const [recentServers, setRecentServers] = useState([])
   const [recentPayments, setRecentPayments] = useState([])
 
   const fetchDashboardData = useCallback(async () => {
@@ -93,13 +127,18 @@ export default function DashboardPage() {
     setErrorMsg(null)
 
     try {
-      const [usersRes, itemsRes, paymentsRes, serversRes, matchesRes] = await Promise.allSettled([
+      const [analyticsRes, usersRes, itemsRes, paymentsRes, matchesRes] = await Promise.allSettled([
+        analyticsService.getOverview(),
         userService.getUsers({ page: 1, limit: 5 }),
         itemService.getItems(),
         paymentService.getPayments({ page: 1, limit: 5 }),
-        gameServerService.getGameServers({ page: 1, limit: 20 }),
         matchService.getMatches({ page: 1, limit: 1 }),
       ])
+
+      // 0. Analytics Overview
+      if (analyticsRes.status === 'fulfilled' && analyticsRes.value) {
+        setAnalytics(analyticsRes.value)
+      }
 
       // 1. Users
       let uTotal = 0
@@ -126,21 +165,7 @@ export default function DashboardPage() {
         pList = val.data || (Array.isArray(val) ? val.slice(0, 5) : [])
       }
 
-      // 4. Game Servers
-      let sList = []
-      let sTotal = 0
-      let sOnline = 0
-      let sPlayers = 0
-      if (serversRes.status === 'fulfilled' && serversRes.value) {
-        const val = serversRes.value
-        const allServers = val.data || (Array.isArray(val) ? val : [])
-        sTotal = val.total ?? allServers.length
-        sOnline = allServers.filter(s => s.status === 'online').length
-        sPlayers = allServers.reduce((acc, s) => acc + (s.currentPlayers ?? s.current_players ?? 0), 0)
-        sList = allServers.slice(0, 4)
-      }
-
-      // 5. Matches
+      // 4. Matches
       let mTotal = 0
       if (matchesRes.status === 'fulfilled' && matchesRes.value) {
         const val = matchesRes.value
@@ -151,15 +176,11 @@ export default function DashboardPage() {
         totalUsers: uTotal,
         totalItems: iTotal,
         totalPayments: pTotal,
-        totalServers: sTotal,
-        onlineServers: sOnline,
-        totalPlayers: sPlayers,
         totalMatches: mTotal,
       })
 
       setRecentUsers(uList)
       setRecentPayments(pList)
-      setRecentServers(sList)
     } catch (err) {
       console.error('Lỗi khi tải dữ liệu Dashboard:', err)
       setErrorMsg('Không thể tải dữ liệu tổng quan từ hệ thống.')
@@ -172,34 +193,35 @@ export default function DashboardPage() {
     fetchDashboardData()
   }, [fetchDashboardData])
 
+  // 5 Thẻ KPI chính (đã loại bỏ Server Online theo yêu cầu)
   const statCardsData = [
     {
-      label: 'Tổng người dùng',
-      value: stats.totalUsers.toLocaleString(),
-      subtitle: 'Tài khoản người chơi',
-      icon: Users,
-      color: 'purple',
-    },
-    {
-      label: 'Vật phẩm hiện có',
-      value: stats.totalItems.toLocaleString(),
-      subtitle: 'Skin, trang phục, vũ khí',
-      icon: Package,
-      color: 'blue',
-    },
-    {
-      label: 'Giao dịch nạp tiền',
-      value: stats.totalPayments.toLocaleString(),
-      subtitle: 'Tổng số đơn nạp thẻ/Gems',
-      icon: CurrencyDollar,
+      label: 'Doanh thu hôm nay',
+      value: fmtPrice(analytics.revenue?.today),
+      subtitle: `Tháng này: ${fmtPrice(analytics.revenue?.thisMonth)}`,
+      icon: Coins,
       color: 'green',
     },
     {
-      label: 'Server Online',
-      value: `${stats.onlineServers} / ${stats.totalServers}`,
-      subtitle: `${stats.totalPlayers.toLocaleString()} người đang trong trận`,
-      icon: Desktop,
+      label: 'Doanh thu tháng này',
+      value: fmtPrice(analytics.revenue?.thisMonth),
+      subtitle: `Tháng trước: ${fmtPrice(analytics.revenue?.lastMonth)}`,
+      icon: TrendUp,
       color: 'amber',
+    },
+    {
+      label: 'Đăng nhập hôm nay',
+      value: `${(analytics.users?.todayActiveUsers ?? 0).toLocaleString()} người`,
+      subtitle: `${(analytics.users?.monthActiveUsers ?? 0).toLocaleString()} người hoạt động tháng này`,
+      icon: SignIn,
+      color: 'purple',
+    },
+    {
+      label: 'Tổng người dùng',
+      value: (analytics.users?.totalUsers ?? stats.totalUsers).toLocaleString(),
+      subtitle: `+${analytics.users?.newUsersToday ?? 0} tài khoản mới hôm nay`,
+      icon: Users,
+      color: 'blue',
     },
     {
       label: 'Trận đấu ghi nhận',
@@ -210,13 +232,45 @@ export default function DashboardPage() {
     },
   ]
 
+  // Chọn bộ dữ liệu theo Timeframe (Ngày, Tháng, Năm)
+  const chartDataset = useMemo(() => {
+    if (timeframe === 'day') {
+      return analytics.dailyStats || []
+    }
+    if (timeframe === 'year') {
+      return analytics.yearlyStats || []
+    }
+    // Mặc định là 'month' (12 tháng)
+    return analytics.monthlyStats || []
+  }, [timeframe, analytics])
+
+  // Tính toán số liệu thống kê cho biểu đồ hiện tại
+  const isRevenue = metricType === 'revenue'
+  const values = chartDataset.map(d => (isRevenue ? d.revenue : d.logins))
+  const maxVal = Math.max(...values, isRevenue ? 100000 : 10)
+  const totalVal = values.reduce((sum, v) => sum + v, 0)
+  const avgVal = values.length > 0 ? Math.round(totalVal / values.length) : 0
+
+  // Tìm điểm cao nhất (Peak)
+  const peakIndex = values.indexOf(Math.max(...values))
+  const peakItem = chartDataset[peakIndex] || null
+
+  // Y-axis 4 mốc: 100%, 75%, 50%, 25%, 0%
+  const yTicks = [
+    maxVal,
+    Math.round(maxVal * 0.75),
+    Math.round(maxVal * 0.5),
+    Math.round(maxVal * 0.25),
+    0
+  ]
+
   return (
     <>
       {/* Header */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">Chào mừng trở lại! Đây là tổng quan hệ thống TrollArena theo thời gian thực.</p>
+          <p className="page-subtitle">Tổng quan hệ thống, doanh số và người dùng TrollArena theo thời gian thực.</p>
         </div>
         <div className="page-actions">
           <button className="btn btn-ghost btn-sm" onClick={fetchDashboardData} disabled={loading}>
@@ -235,158 +289,262 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* KPI Stats Grid */}
+      {/* KPI Stats Grid (5 thẻ cân đối) */}
       <div className="stats-grid">
         {statCardsData.map(s => (
           <StatCard key={s.label} {...s} />
         ))}
       </div>
 
-      {/* Two-column layout: Recent users + Server status */}
-      <div className="dashboard-grid">
-        {/* Recent users */}
-        <div className="table-container">
-          <div className="table-toolbar">
-            <div className="table-toolbar-left">
-              <span className="table-title">Người dùng mới nhất</span>
-              <span className="table-count">{recentUsers.length}</span>
-            </div>
-            <div className="table-toolbar-right">
-              <Link to="/admin/users" className="btn btn-ghost btn-sm">Xem tất cả</Link>
-            </div>
+      {/* 📊 BIỂU ĐỒ DOANH SỐ & NGƯỜI DÙNG TÙY CHỈNH THEO NGÀY, THÁNG, NĂM */}
+      <div className="analytics-trend-card">
+        <div className="trend-header">
+          <div className="trend-title-group">
+            <h3>Biểu đồ Phân tích & Xu hướng</h3>
+            <p>
+              {timeframe === 'day' && 'Dữ liệu chi tiết 14 ngày gần nhất'}
+              {timeframe === 'month' && `Dữ liệu 12 tháng trong năm ${analytics.currentYear || new Date().getFullYear()}`}
+              {timeframe === 'year' && 'Dữ liệu tăng trưởng qua các năm'}
+            </p>
           </div>
-          <div className="table-scroll">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Người dùng</th>
-                  <th>Role</th>
-                  <th>Trạng thái</th>
-                  <th>Ngày tham gia</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading && recentUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-                      <ArrowClockwise size={20} className="spin" style={{ marginBottom: 6 }} />
-                      <div>Đang tải danh sách người dùng...</div>
-                    </td>
-                  </tr>
-                ) : recentUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-                      Chưa có người dùng nào.
-                    </td>
-                  </tr>
-                ) : (
-                  recentUsers.map(u => {
-                    const name = u.display_name || u.displayName || u.username || 'Người chơi'
-                    const username = u.username || 'user'
-                    const role = u.role || 'Player'
-                    const status = u.status || (u.isActive === false ? 'InActive' : 'Active')
-                    const joined = u.created_at || u.createdAt
 
-                    return (
-                      <tr key={u.id || username}>
-                        <td>
-                          <div className="user-row-avatar">
-                            <div
-                              className="user-avatar-circle"
-                              style={{ background: getAvatarGradient(u.id || username) }}
-                              aria-hidden="true"
-                            >
-                              {name[0]?.toUpperCase() || 'U'}
-                            </div>
-                            <div>
-                              <div className="user-row-name">{name}</div>
-                              <div className="user-row-email">@{username}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="badge badge-purple" style={{ textTransform: 'capitalize' }}>
-                            {role}
-                          </span>
-                        </td>
-                        <td><StatusBadge status={status} /></td>
-                        <td className="text-muted text-sm">
-                          {joined ? new Date(joined).toLocaleDateString('vi-VN') : '—'}
-                        </td>
-                      </tr>
-                    )
-                  })
-                )}
-              </tbody>
-            </table>
+          <div className="trend-controls-wrapper">
+            {/* Bộ chọn Ngày / Tháng / Năm */}
+            <div className="trend-pill-group">
+              <button
+                className={`trend-pill-btn ${timeframe === 'day' ? 'active' : ''}`}
+                onClick={() => setTimeframe('day')}
+              >
+                📅 Theo Ngày
+              </button>
+              <button
+                className={`trend-pill-btn ${timeframe === 'month' ? 'active' : ''}`}
+                onClick={() => setTimeframe('month')}
+              >
+                🗓️ Theo Tháng
+              </button>
+              <button
+                className={`trend-pill-btn ${timeframe === 'year' ? 'active' : ''}`}
+                onClick={() => setTimeframe('year')}
+              >
+                📈 Theo Năm
+              </button>
+            </div>
+
+            {/* Bộ chọn Doanh thu / Đăng nhập */}
+            <div className="trend-pill-group">
+              <button
+                className={`trend-pill-btn ${metricType === 'revenue' ? 'active revenue' : ''}`}
+                onClick={() => setMetricType('revenue')}
+              >
+                💰 Doanh thu (VND)
+              </button>
+              <button
+                className={`trend-pill-btn ${metricType === 'logins' ? 'active logins' : ''}`}
+                onClick={() => setMetricType('logins')}
+              >
+                👥 Người đăng nhập
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Server status */}
-        <div className="card">
-          <div className="card-header">
-            <span className="card-title">Trạng thái Server</span>
-            <span className="badge badge-success">
-              <span className="badge-dot" style={{ background: 'var(--success)' }} aria-hidden="true" />
-              {stats.onlineServers}/{stats.totalServers} Online
+        {/* Chart Canvas Area */}
+        <div className="chart-canvas-area">
+          {/* Trục Y hiển thị mốc tiền / người */}
+          <div className="chart-y-axis">
+            {yTicks.map((t, i) => (
+              <span key={i} className="chart-y-tick">
+                {isRevenue ? fmtShortNumber(t) : t.toLocaleString()}
+              </span>
+            ))}
+          </div>
+
+          {/* Đường lưới ngang mờ */}
+          <div className="chart-grid-lines">
+            {yTicks.map((_, i) => (
+              <div key={i} className="chart-grid-line" />
+            ))}
+          </div>
+
+          {/* Các cột dữ liệu */}
+          <div className="chart-bars-viewport">
+            {chartDataset.length === 0 ? (
+              <div style={{ textAlign: 'center', width: '100%', color: 'var(--text-dim)', alignSelf: 'center' }}>
+                Đang tổng hợp dữ liệu thống kê...
+              </div>
+            ) : (
+              chartDataset.map((d, index) => {
+                const val = isRevenue ? d.revenue : d.logins
+                const hasValue = val > 0
+                const heightPercent = maxVal > 0 ? Math.max(hasValue ? 8 : 3, (val / maxVal) * 100) : 3
+                const isHovered = hoveredIndex === index
+
+                return (
+                  <div
+                    key={d.periodKey || d.label || index}
+                    className="chart-bar-col"
+                    onMouseEnter={() => setHoveredIndex(index)}
+                    onMouseLeave={() => setHoveredIndex(null)}
+                  >
+                    {isHovered && (
+                      <div className="chart-bar-tooltip">
+                        <span className="tooltip-title">{d.label || d.shortLabel}</span>
+                        <span className="tooltip-value" style={{ color: isRevenue ? '#34d399' : '#a78bfa' }}>
+                          {isRevenue ? fmtPrice(val) : `${val.toLocaleString()} người chơi`}
+                        </span>
+                      </div>
+                    )}
+                    <div
+                      className={`chart-bar-fill ${hasValue ? (isRevenue ? 'revenue' : 'logins') : 'empty'}`}
+                      style={{ height: `${heightPercent}%` }}
+                    />
+                  </div>
+                )
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Nhãn trục X bên dưới */}
+        <div className="chart-x-axis">
+          {chartDataset.map((d, index) => {
+            const isHovered = hoveredIndex === index
+            return (
+              <div
+                key={d.periodKey || d.shortLabel || index}
+                className={`chart-x-label ${isHovered ? 'highlighted' : ''}`}
+                title={d.label}
+              >
+                {d.shortLabel}
+              </div>
+            )
+          })}
+        </div>
+
+        {/* 4 Hộp Tóm Tắt Chỉ Số Nổi Bật */}
+        <div className="trend-summary-grid">
+          <div className="trend-summary-box">
+            <span className="trend-summary-box-label">Tổng trong kỳ ({chartDataset.length} mốc)</span>
+            <span className="trend-summary-box-value" style={{ color: isRevenue ? 'var(--success)' : 'var(--secondary)' }}>
+              {isRevenue ? fmtPrice(totalVal) : `${totalVal.toLocaleString()} lượt`}
+            </span>
+            <span className="trend-summary-box-sub">
+              {timeframe === 'day' ? '14 ngày gần nhất' : timeframe === 'month' ? '12 tháng năm nay' : 'Theo từng năm'}
             </span>
           </div>
 
-          {loading && recentServers.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-              <ArrowClockwise size={20} className="spin" style={{ marginBottom: 6 }} />
-              <div>Đang kiểm tra server...</div>
-            </div>
-          ) : recentServers.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-              Chưa có máy chủ nào được thêm.
-            </div>
-          ) : (
-            recentServers.map(sv => {
-              const currentP = sv.currentPlayers ?? sv.current_players ?? 0
-              const maxP = sv.maxPlayers ?? sv.max_players ?? 4
-              const load = maxP > 0 ? currentP / maxP : 0
-              const loadColor = load > 0.8 ? 'var(--error)' : load > 0.5 ? 'var(--warning)' : 'var(--primary)'
-              const ip = sv.ipAddress || sv.ip_address || '0.0.0.0'
+          <div className="trend-summary-box">
+            <span className="trend-summary-box-label">Trung bình mỗi mốc</span>
+            <span className="trend-summary-box-value">
+              {isRevenue ? fmtPrice(avgVal) : `${avgVal.toLocaleString()} người/mốc`}
+            </span>
+            <span className="trend-summary-box-sub">
+              {timeframe === 'day' ? 'Mỗi ngày' : timeframe === 'month' ? 'Mỗi tháng' : 'Mỗi năm'}
+            </span>
+          </div>
 
-              return (
-                <div key={sv.id || ip} className="server-list-item">
-                  <div className="server-item-header">
-                    <div>
-                      <div className="server-name" style={{ textTransform: 'uppercase' }}>
-                        {sv.region || 'GLOBAL'} SERVER
-                      </div>
-                      <div className="server-detail">
-                        {ip}:{sv.port} · v{sv.serverVersion || sv.server_version || '1.0.0'}
-                      </div>
-                    </div>
-                    <StatusBadge status={sv.status} />
-                  </div>
-                  {sv.status === 'online' && (
-                    <div className="server-load-bar">
-                      <div className="server-load-meta">
-                        <span>{currentP} / {maxP} người chơi</span>
-                        <span style={{ color: loadColor, fontWeight: 700 }}>{Math.round(load * 100)}%</span>
-                      </div>
-                      <div className="progress-bar">
-                        <div className="progress-fill" style={{ width: `${Math.min(100, load * 100)}%`, background: loadColor }} />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )
-            })
-          )}
+          <div className="trend-summary-box">
+            <span className="trend-summary-box-label">Mốc cao nhất (Peak)</span>
+            <span className="trend-summary-box-value font-bold" style={{ color: 'var(--warning)' }}>
+              {peakItem ? (isRevenue ? fmtPrice(peakItem.revenue) : `${peakItem.logins.toLocaleString()} người`) : '—'}
+            </span>
+            <span className="trend-summary-box-sub">
+              {peakItem ? (peakItem.label || peakItem.shortLabel) : 'Chưa ghi nhận'}
+            </span>
+          </div>
 
-          <div style={{ padding: '10px var(--sp-4)', borderTop: '1px solid var(--divider)', textAlign: 'center' }}>
-            <Link to="/admin/game-servers" className="btn btn-ghost btn-sm" style={{ width: '100%' }}>
-              Xem tất cả máy chủ ({stats.totalServers})
-            </Link>
+          <div className="trend-summary-box">
+            <span className="trend-summary-box-label">Doanh thu toàn thời gian</span>
+            <span className="trend-summary-box-value font-bold text-success">
+              {fmtPrice(analytics.revenue?.total)}
+            </span>
+            <span className="trend-summary-box-sub">
+              {analytics.revenue?.totalTransactions || stats.totalPayments} giao dịch hoàn tất
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Recent Transactions */}
+      {/* Danh sách người dùng mới nhất (Full width rộng rãi, không còn cột server che khuất) */}
+      <div className="table-container" style={{ marginTop: 20 }}>
+        <div className="table-toolbar">
+          <div className="table-toolbar-left">
+            <span className="table-title">Người dùng mới nhất</span>
+            <span className="table-count">{recentUsers.length}</span>
+          </div>
+          <div className="table-toolbar-right">
+            <Link to="/admin/users" className="btn btn-ghost btn-sm">Xem tất cả</Link>
+          </div>
+        </div>
+        <div className="table-scroll">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Người dùng</th>
+                <th>Role</th>
+                <th>Trạng thái</th>
+                <th>Ngày tham gia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading && recentUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={4} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
+                    <ArrowClockwise size={20} className="spin" style={{ marginBottom: 6 }} />
+                    <div>Đang tải danh sách người dùng...</div>
+                  </td>
+                </tr>
+              ) : recentUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={4} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
+                    Chưa có người dùng nào.
+                  </td>
+                </tr>
+              ) : (
+                recentUsers.map(u => {
+                  const name = u.display_name || u.displayName || u.username || 'Người chơi'
+                  const username = u.username || 'user'
+                  const role = u.role || 'Player'
+                  const status = u.status || (u.isActive === false ? 'InActive' : 'Active')
+                  const joined = u.created_at || u.createdAt
+
+                  return (
+                    <tr key={u.id || username}>
+                      <td>
+                        <div className="user-row-avatar">
+                          <div
+                            className="user-avatar-circle"
+                            style={{ background: getAvatarGradient(u.id || username) }}
+                            aria-hidden="true"
+                          >
+                            {name[0]?.toUpperCase() || 'U'}
+                          </div>
+                          <div>
+                            <div className="user-row-name">{name}</div>
+                            <div className="user-row-email">@{username}{u.email ? ` • ${u.email}` : ''}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="badge badge-purple" style={{ textTransform: 'capitalize' }}>
+                          {role}
+                        </span>
+                      </td>
+                      <td><StatusBadge status={status} /></td>
+                      <td className="text-muted text-sm">
+                        {joined ? new Date(joined).toLocaleDateString('vi-VN') : '—'}
+                      </td>
+                    </tr>
+                  )
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Giao dịch nạp tiền gần đây */}
       <div className="table-container" style={{ marginTop: 20 }}>
         <div className="table-toolbar">
           <div className="table-toolbar-left">

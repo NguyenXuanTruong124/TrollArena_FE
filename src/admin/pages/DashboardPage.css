@@ -1,45 +1,337 @@
 /* ── DashboardPage.css ─────────────────────────────────────── */
 
-/* Two-column section layout */
+/* Full-width layout since Server Status is removed */
 .dashboard-grid {
   display: grid;
-  grid-template-columns: 1fr 320px;
+  grid-template-columns: 1fr;
   gap: var(--sp-4);
   align-items: start;
 }
 
-/* Server status list */
-.server-list-item {
-  padding: 14px var(--sp-4);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.server-list-item + .server-list-item {
-  border-top: 1px solid var(--divider);
+/* ── Modern Analytics & Revenue Chart Card ─────────────────── */
+.analytics-trend-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl, 16px);
+  padding: 24px 28px;
+  margin-bottom: var(--sp-4);
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
 }
 
-.server-item-header {
+.analytics-trend-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #10b981 0%, #8b5cf6 50%, #3b82f6 100%);
+}
+
+.trend-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sp-2);
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
 }
 
-.server-name   { font-weight: 600; font-size: 13px; color: var(--text); }
-.server-detail { font-size: 11.5px; color: var(--text-dim); margin-top: 1px; }
+.trend-title-group h3 {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+  letter-spacing: -0.3px;
+}
 
-.server-load-bar {
+.trend-title-group p {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  margin: 4px 0 0;
+}
+
+.trend-controls-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Mode & Metric Pill Buttons */
+.trend-pill-group {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.04);
+  padding: 3px;
+  border-radius: var(--r-md, 10px);
+  border: 1px solid var(--border);
+}
+
+.trend-pill-btn {
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: var(--r-sm, 7px);
+  background: transparent;
+  color: var(--text-dim);
+  border: none;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.trend-pill-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.trend-pill-btn.active {
+  background: var(--primary, #7c3aed);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.35);
+}
+
+.trend-pill-btn.active.revenue {
+  background: #10b981;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+}
+
+.trend-pill-btn.active.logins {
+  background: #8b5cf6;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.35);
+}
+
+/* Chart Canvas with Y-Axis Grid */
+.chart-canvas-area {
+  position: relative;
+  height: 230px;
+  display: flex;
+  margin-top: 10px;
+}
+
+/* Y-Axis Labels & Grid Lines */
+.chart-y-axis {
+  position: absolute;
+  top: 10px;
+  bottom: 25px;
+  left: 0;
+  width: 65px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding-right: 10px;
+  pointer-events: none;
+  z-index: 1;
 }
 
-.server-load-meta {
+.chart-y-tick {
+  font-size: 10.5px;
+  font-family: var(--mono);
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.chart-grid-lines {
+  position: absolute;
+  top: 10px;
+  bottom: 25px;
+  left: 70px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.chart-grid-line {
+  width: 100%;
+  height: 1px;
+  background: var(--divider, rgba(255, 255, 255, 0.07));
+  border-top: 1px dashed rgba(255, 255, 255, 0.05);
+}
+
+/* Bars Container */
+.chart-bars-viewport {
+  position: absolute;
+  top: 10px;
+  bottom: 25px;
+  left: 70px;
+  right: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 2;
+}
+
+.chart-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  position: relative;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.chart-bar-fill {
+  width: 100%;
+  max-width: 44px;
+  border-radius: 6px 6px 2px 2px;
+  transition: height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.2s ease, filter 0.2s ease;
+  position: relative;
+  min-height: 5px;
+}
+
+.chart-bar-fill.revenue {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
+}
+
+.chart-bar-fill.logins {
+  background: linear-gradient(180deg, #a78bfa 0%, #6d28d9 100%);
+  box-shadow: 0 0 12px rgba(139, 92, 246, 0.15);
+}
+
+.chart-bar-fill.empty {
+  background: rgba(255, 255, 255, 0.08);
+  min-height: 4px;
+}
+
+.chart-bar-col:hover .chart-bar-fill {
+  filter: brightness(1.25) contrast(1.1);
+  transform: scaleY(1.03);
+}
+
+.chart-bar-col:hover .chart-bar-fill.revenue {
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.5);
+}
+
+.chart-bar-col:hover .chart-bar-fill.logins {
+  box-shadow: 0 0 18px rgba(167, 139, 250, 0.5);
+}
+
+/* Tooltip on Hover */
+.chart-bar-tooltip {
+  position: absolute;
+  top: -46px;
+  font-size: 11.5px;
+  font-family: var(--font-sans);
+  background: #111827;
+  color: #f9fafb;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 6px 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.chart-bar-tooltip::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 5px solid #111827;
+}
+
+.tooltip-title {
+  font-size: 10px;
+  color: var(--text-dim, #9ca3af);
+  text-transform: uppercase;
+}
+
+.tooltip-value {
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family: var(--mono);
+}
+
+/* X-Axis Labels */
+.chart-x-axis {
   display: flex;
   justify-content: space-between;
-  font-size: 11.5px;
+  margin-left: 70px;
+  padding-top: 8px;
+  border-top: 1px solid var(--divider, rgba(255, 255, 255, 0.08));
+  gap: 8px;
+}
+
+.chart-x-label {
+  flex: 1;
+  text-align: center;
+  font-size: 11px;
   color: var(--text-dim);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chart-x-label.highlighted {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* 4 Metrics Summary Strip */
+.trend-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--divider, rgba(255, 255, 255, 0.1));
+}
+
+.trend-summary-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: var(--r-md, 10px);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.trend-summary-box-label {
+  font-size: 11px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.trend-summary-box-value {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text);
+  font-family: var(--mono);
+  margin-top: 4px;
+}
+
+.trend-summary-box-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
 }
 
 /* User avatar in table */
@@ -62,15 +354,35 @@
   color: white;
 }
 
-.user-row-info { display: flex; flex-direction: column; }
 .user-row-name  { font-weight: 600; font-size: 13px; color: var(--text); }
 .user-row-email { font-size: 11.5px; color: var(--text-dim); }
 
 /* Responsive */
-@media (max-width: 1100px) {
-  .dashboard-grid { grid-template-columns: 1fr; }
+@media (max-width: 900px) {
+  .trend-summary-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-@media (max-width: 479px) {
-  .server-list-item { padding: 12px var(--sp-3); }
+@media (max-width: 600px) {
+  .trend-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .trend-controls-wrapper {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .chart-y-axis {
+    width: 45px;
+  }
+  .chart-grid-lines,
+  .chart-bars-viewport,
+  .chart-x-axis {
+    margin-left: 50px;
+    left: 50px;
+  }
+  .trend-summary-grid {
+    grid-template-columns: 1fr;
+  }
 }

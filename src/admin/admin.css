@@ -753,6 +753,31 @@
   overflow: hidden;
   min-width: 0;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cố định chiều cao và vị trí thanh chuyển trang (pagination) không bị nhảy giật khi số dòng thay đổi */
+.table-scroll.table-fixed {
+  min-height: 565px;
+}
+
+.table-scroll.table-fixed table.admin-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--divider);
+}
+
+/* Hàng placeholder giữ cố định độ cao 10 dòng của bảng */
+tr.filler-row, tr.filler-row:hover {
+  background: transparent !important;
+}
+tr.filler-row td {
+  padding: 11px var(--sp-4) !important;
+  border-bottom: 1px solid var(--divider) !important;
+}
+
+.table-container .pagination,
+.table-container .pagination-bar {
+  margin-top: auto;
 }
 
 .table-toolbar {

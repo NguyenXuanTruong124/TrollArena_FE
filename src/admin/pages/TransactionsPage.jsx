@@ -142,7 +142,7 @@ export default function TransactionsPage() {
           </div>
         </div>
 
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-scroll table-fixed" style={{ minHeight: 565 }}>
           <table className="admin-table">
             <thead>
               <tr>
@@ -158,50 +158,59 @@ export default function TransactionsPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                  <td colSpan={7} style={{ textAlign: 'center', height: 520, color: 'var(--text-muted)' }}>
                     <ArrowClockwise size={20} className="spin" style={{ marginRight: 8, verticalAlign: 'middle' }} />
                     Đang tải danh sách giao dịch...
                   </td>
                 </tr>
               ) : payments.length === 0 ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-dim)' }}>
+                  <td colSpan={7} style={{ textAlign: 'center', height: 520, color: 'var(--text-dim)' }}>
                     Không tìm thấy giao dịch nào
                   </td>
                 </tr>
               ) : (
-                payments.map((t) => (
-                  <tr key={t.id}>
-                    <td className="txn-id">{t.gateway_transaction_id || t.id.slice(0, 10)}</td>
-                    <td className="txn-user-name">
-                      <div style={{ fontWeight: 600 }}>{t.users?.display_name || t.users?.username || '—'}</div>
-                      <div style={{ fontSize: 11.5, color: 'var(--text-dim)', fontFamily: 'var(--mono)' }}>
-                        @{t.users?.username || 'user'}
-                      </div>
-                    </td>
-                    <td className="txn-amount-credit">+{fmtPrice(t.amount, t.fiat_currency)}</td>
-                    <td>
-                      <span className="badge badge-purple" style={{ fontFamily: 'var(--mono)', fontWeight: 700 }}>
-                        💎 +{t.gem_amount || 0} Gems
-                      </span>
-                    </td>
-                    <td>
-                      <StatusBadge status={t.status} />
-                    </td>
-                    <td style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
-                      {t.created_at ? new Date(t.created_at).toLocaleString('vi-VN') : '—'}
-                    </td>
-                    <td>
-                      <button
-                        className="btn btn-ghost btn-icon btn-sm"
-                        onClick={() => setSelected(t)}
-                        aria-label={`Xem chi tiết ${t.id}`}
-                      >
-                        <Eye size={15} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
+                <>
+                  {payments.map((t) => (
+                    <tr key={t.id}>
+                      <td className="txn-id">{t.gateway_transaction_id || t.id.slice(0, 10)}</td>
+                      <td className="txn-user-name">
+                        <div style={{ fontWeight: 600 }}>{t.users?.display_name || t.users?.username || '—'}</div>
+                        <div style={{ fontSize: 11.5, color: 'var(--text-dim)', fontFamily: 'var(--mono)' }}>
+                          @{t.users?.username || 'user'}
+                        </div>
+                      </td>
+                      <td className="txn-amount-credit">+{fmtPrice(t.amount, t.fiat_currency)}</td>
+                      <td>
+                        <span className="badge badge-purple" style={{ fontFamily: 'var(--mono)', fontWeight: 700 }}>
+                          💎 +{t.gem_amount || 0} Gems
+                        </span>
+                      </td>
+                      <td>
+                        <StatusBadge status={t.status} />
+                      </td>
+                      <td style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
+                        {t.created_at ? new Date(t.created_at).toLocaleString('vi-VN') : '—'}
+                      </td>
+                      <td>
+                        <button
+                          className="btn btn-ghost btn-icon btn-sm"
+                          onClick={() => setSelected(t)}
+                          aria-label={`Xem chi tiết ${t.id}`}
+                        >
+                          <Eye size={15} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {Array.from({ length: Math.max(0, PAGE_SIZE - payments.length) }).map((_, i) => (
+                    <tr key={`filler-${i}`} className="filler-row" aria-hidden="true" style={{ height: 53 }}>
+                      <td colSpan={7} style={{ borderBottom: '1px solid var(--divider)', pointerEvents: 'none', userSelect: 'none' }}>
+                        &nbsp;
+                      </td>
+                    </tr>
+                  ))}
+                </>
               )}
             </tbody>
           </table>
