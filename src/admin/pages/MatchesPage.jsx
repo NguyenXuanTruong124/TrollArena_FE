@@ -152,7 +152,7 @@ export default function MatchesPage() {
           </div>
         </div>
 
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-scroll table-fixed" style={{ minHeight: 565 }}>
           <table className="admin-table">
             <thead>
               <tr>
@@ -171,80 +171,89 @@ export default function MatchesPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                  <td colSpan={10} style={{ textAlign: 'center', height: 520, color: 'var(--text-muted)' }}>
                     <ArrowClockwise size={20} className="spin" style={{ marginRight: 8, verticalAlign: 'middle' }} />
                     Đang tải danh sách trận đấu...
                   </td>
                 </tr>
               ) : matches.length === 0 ? (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-dim)' }}>
+                  <td colSpan={10} style={{ textAlign: 'center', height: 520, color: 'var(--text-dim)' }}>
                     Không tìm thấy trận đấu nào
                   </td>
                 </tr>
               ) : (
-                matches.map((m) => {
-                  const playerCount = m.match_players?.length || 0
-                  const maxPlayer = m.maps?.max_players || m.maps?.maxPlayers || 4
-                  const duration = calcDuration(m.start_time, m.end_time)
-                  const winner = getWinner(m)
+                <>
+                  {matches.map((m) => {
+                    const playerCount = m.match_players?.length || 0
+                    const maxPlayer = m.maps?.max_players || m.maps?.maxPlayers || 4
+                    const duration = calcDuration(m.start_time, m.end_time)
+                    const winner = getWinner(m)
 
-                  return (
-                    <tr key={m.id}>
-                      <td className="match-id" title={m.id}>
-                        {m.id.slice(0, 8)}...
-                      </td>
-                      <td className="match-map-name">{m.maps?.name || `Map #${m.map_id}`}</td>
-                      <td>
-                        <span className="badge badge-purple">{m.game_mode || 'Battle'}</span>
-                      </td>
-                      <td>
-                        <div className="match-players-cell">
-                          <span className="match-players-count">{playerCount}</span>
-                          <span className="match-players-max">/ {maxPlayer}</span>
-                          <div className="match-progress-track">
-                            <div
-                              className="match-progress-fill"
-                              style={{ width: `${Math.min(100, (playerCount / maxPlayer) * 100)}%` }}
-                            />
+                    return (
+                      <tr key={m.id}>
+                        <td className="match-id" title={m.id}>
+                          {m.id.slice(0, 8)}...
+                        </td>
+                        <td className="match-map-name">{m.maps?.name || `Map #${m.map_id}`}</td>
+                        <td>
+                          <span className="badge badge-purple">{m.game_mode || 'Battle'}</span>
+                        </td>
+                        <td>
+                          <div className="match-players-cell">
+                            <span className="match-players-count">{playerCount}</span>
+                            <span className="match-players-max">/ {maxPlayer}</span>
+                            <div className="match-progress-track">
+                              <div
+                                className="match-progress-fill"
+                                style={{ width: `${Math.min(100, (playerCount / maxPlayer) * 100)}%` }}
+                              />
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
-                        {m.game_servers?.ip_address ? `${m.game_servers.ip_address}:${m.game_servers.port}` : '—'}
-                      </td>
-                      <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)' }}>
-                        {duration || (m.status === 'playing' ? (
-                          <span className="match-live-tag">
-                            <span className="match-live-dot" /> LIVE
-                          </span>
-                        ) : '—')}
-                      </td>
-                      <td>
-                        {winner ? (
-                          <span className="match-winner">🏆 {winner}</span>
-                        ) : (
-                          <span className="match-no-winner">—</span>
-                        )}
-                      </td>
-                      <td>
-                        <StatusBadge status={m.status} />
-                      </td>
-                      <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)' }}>
-                        {m.start_time ? new Date(m.start_time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
-                      </td>
-                      <td>
-                        <button
-                          className="btn btn-ghost btn-icon btn-sm"
-                          onClick={() => setSelected(m)}
-                          aria-label={`Xem ${m.id}`}
-                        >
-                          <Eye size={15} />
-                        </button>
+                        </td>
+                        <td style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
+                          {m.game_servers?.ip_address ? `${m.game_servers.ip_address}:${m.game_servers.port}` : '—'}
+                        </td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)' }}>
+                          {duration || (m.status === 'playing' ? (
+                            <span className="match-live-tag">
+                              <span className="match-live-dot" /> LIVE
+                            </span>
+                          ) : '—')}
+                        </td>
+                        <td>
+                          {winner ? (
+                            <span className="match-winner">🏆 {winner}</span>
+                          ) : (
+                            <span className="match-no-winner">—</span>
+                          )}
+                        </td>
+                        <td>
+                          <StatusBadge status={m.status} />
+                        </td>
+                        <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)' }}>
+                          {m.start_time ? new Date(m.start_time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '—'}
+                        </td>
+                        <td>
+                          <button
+                            className="btn btn-ghost btn-icon btn-sm"
+                            onClick={() => setSelected(m)}
+                            aria-label={`Xem ${m.id}`}
+                          >
+                            <Eye size={15} />
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                  {Array.from({ length: Math.max(0, PAGE_SIZE - matches.length) }).map((_, i) => (
+                    <tr key={`filler-${i}`} className="filler-row" aria-hidden="true" style={{ height: 53 }}>
+                      <td colSpan={10} style={{ borderBottom: '1px solid var(--divider)', pointerEvents: 'none', userSelect: 'none' }}>
+                        &nbsp;
                       </td>
                     </tr>
-                  )
-                })
+                  ))}
+                </>
               )}
             </tbody>
           </table>

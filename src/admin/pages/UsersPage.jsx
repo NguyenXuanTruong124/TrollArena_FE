@@ -16,6 +16,7 @@ function normalizeUser(u) {
     ...u,
     id: u.id ?? u.userId ?? '',
     username: u.username ?? '—',
+    email: u.email ?? '',
     display_name: u.display_name ?? u.displayName ?? '',
     role: u.role ?? 'user',
     status: u.status ?? u.isActive === false ? (u.status || 'InActive') : (u.status || 'Active'),
@@ -199,118 +200,135 @@ export default function UsersPage() {
         </div>
 
         {/* Table */}
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-scroll table-fixed" style={{ minHeight: 565 }}>
           <table className="admin-table users-table">
             <thead>
               <tr>
-                <th style={{ width: 160 }}>Username</th>
-                <th style={{ minWidth: 180 }}>Tên hiển thị</th>
-                <th style={{ width: 90 }}>Vai trò</th>
-                <th style={{ width: 120 }}>Ví Coins</th>
-                <th style={{ width: 120 }}>Ví Gems</th>
-                <th style={{ width: 110 }}>Trạng thái</th>
-                <th style={{ width: 110 }}>Ngày tạo</th>
+                <th style={{ width: 140 }}>Username</th>
+                <th style={{ minWidth: 150 }}>Tên hiển thị</th>
+                <th style={{ minWidth: 180 }}>Email</th>
+                <th style={{ width: 85 }}>Vai trò</th>
+                <th style={{ width: 105 }}>Ví Coins</th>
+                <th style={{ width: 105 }}>Ví Gems</th>
+                <th style={{ width: 100 }}>Trạng thái</th>
+                <th style={{ width: 100 }}>Ngày tạo</th>
                 <th style={{ width: 80 }}>Thao tác</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="table-state-cell">
+                  <td colSpan={9} className="table-state-cell" style={{ height: 520 }}>
                     <ArrowClockwise size={20} className="spin" style={{ marginRight: 8, verticalAlign: 'middle' }} />
                     Đang tải dữ liệu từ máy chủ...
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="table-state-cell table-empty">
+                  <td colSpan={9} className="table-state-cell table-empty" style={{ height: 520 }}>
                     Không tìm thấy người dùng nào
                   </td>
                 </tr>
               ) : (
-                users.map((user) => (
-                  <tr key={user.id} className="user-row">
-                    {/* Username */}
-                    <td>
-                      <span className="user-username">{user.username}</span>
-                    </td>
+                <>
+                  {users.map((user) => (
+                    <tr key={user.id} className="user-row">
+                      {/* Username */}
+                      <td>
+                        <span className="user-username">{user.username}</span>
+                      </td>
 
-                    {/* Tên hiển thị + avatar */}
-                    <td>
-                      <div className="user-display-cell">
-                        <div
-                          className="user-avatar"
-                          style={{ background: getAvatarGradient(user.id) }}
-                          aria-hidden="true"
-                        >
-                          {(user.display_name || user.username || 'U')[0].toUpperCase()}
+                      {/* Tên hiển thị + avatar */}
+                      <td>
+                        <div className="user-display-cell">
+                          <div
+                            className="user-avatar"
+                            style={{ background: getAvatarGradient(user.id) }}
+                            aria-hidden="true"
+                          >
+                            {(user.display_name || user.username || 'U')[0].toUpperCase()}
+                          </div>
+                          <span className="user-display-name">
+                            {user.display_name || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Chưa đặt tên</span>}
+                          </span>
                         </div>
-                        <span className="user-display-name">
-                          {user.display_name || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Chưa đặt tên</span>}
+                      </td>
+
+                      {/* Email */}
+                      <td>
+                        <span className="user-email" title={user.email || ''}>
+                          {user.email || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Chưa cập nhật</span>}
                         </span>
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* Vai trò */}
-                    <td>
-                      <span className={`badge ${user.role === 'admin' ? 'badge-purple' : 'badge-info'}`}>
-                        {user.role || 'user'}
-                      </span>
-                    </td>
+                      {/* Vai trò */}
+                      <td>
+                        <span className={`badge ${user.role === 'admin' ? 'badge-purple' : 'badge-info'}`}>
+                          {user.role || 'user'}
+                        </span>
+                      </td>
 
-                    {/* Coins */}
-                    <td>
-                      <span className="wallet-coins">
-                        🪙 {Number(user.coins || 0).toLocaleString()}
-                      </span>
-                    </td>
+                      {/* Coins */}
+                      <td>
+                        <span className="wallet-coins">
+                          🪙 {Number(user.coins || 0).toLocaleString()}
+                        </span>
+                      </td>
 
-                    {/* Gems */}
-                    <td>
-                      <span className="wallet-gems">
-                        💎 {Number(user.gems || 0).toLocaleString()}
-                      </span>
-                    </td>
+                      {/* Gems */}
+                      <td>
+                        <span className="wallet-gems">
+                          💎 {Number(user.gems || 0).toLocaleString()}
+                        </span>
+                      </td>
 
-                    {/* Trạng thái */}
-                    <td>
-                      <StatusBadge status={user.status} />
-                    </td>
+                      {/* Trạng thái */}
+                      <td>
+                        <StatusBadge status={user.status} />
+                      </td>
 
-                    {/* Ngày tạo */}
-                    <td className="user-date">
-                      {user.created_at
-                        ? new Date(user.created_at).toLocaleDateString('vi-VN')
-                        : '—'}
-                    </td>
+                      {/* Ngày tạo */}
+                      <td className="user-date">
+                        {user.created_at
+                          ? new Date(user.created_at).toLocaleDateString('vi-VN')
+                          : '—'}
+                      </td>
 
-                    {/* Thao tác */}
-                    <td>
-                      <div className="row-actions">
-                        <button
-                          className="btn btn-ghost btn-icon btn-sm"
-                          title="Xem chi tiết"
-                          onClick={() => handleViewDetail(user)}
-                          aria-label={`Xem chi tiết ${user.username}`}
-                        >
-                          <Eye size={15} />
-                        </button>
-                        <button
-                          className="btn btn-ghost btn-icon btn-sm"
-                          title={user.status?.toLowerCase() === 'active' ? 'Khóa tài khoản' : 'Mở khóa'}
-                          onClick={() => handleToggleStatus(user)}
-                          aria-label={`Đổi trạng thái ${user.username}`}
-                        >
-                          {user.status?.toLowerCase() === 'active' ? (
-                            <Prohibit size={15} style={{ color: 'var(--error)' }} />
-                          ) : (
-                            <CheckCircle size={15} style={{ color: 'var(--success)' }} />
-                          )}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                      {/* Thao tác */}
+                      <td>
+                        <div className="row-actions">
+                          <button
+                            className="btn btn-ghost btn-icon btn-sm"
+                            title="Xem chi tiết"
+                            onClick={() => handleViewDetail(user)}
+                            aria-label={`Xem chi tiết ${user.username}`}
+                          >
+                            <Eye size={15} />
+                          </button>
+                          <button
+                            className="btn btn-ghost btn-icon btn-sm"
+                            title={user.status?.toLowerCase() === 'active' ? 'Khóa tài khoản' : 'Mở khóa'}
+                            onClick={() => handleToggleStatus(user)}
+                            aria-label={`Đổi trạng thái ${user.username}`}
+                          >
+                            {user.status?.toLowerCase() === 'active' ? (
+                              <Prohibit size={15} style={{ color: 'var(--error)' }} />
+                            ) : (
+                              <CheckCircle size={15} style={{ color: 'var(--success)' }} />
+                            )}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {Array.from({ length: Math.max(0, PAGE_SIZE - users.length) }).map((_, i) => (
+                    <tr key={`filler-${i}`} className="filler-row" aria-hidden="true" style={{ height: 53 }}>
+                      <td colSpan={9} style={{ borderBottom: '1px solid var(--divider)', pointerEvents: 'none', userSelect: 'none' }}>
+                        &nbsp;
+                      </td>
+                    </tr>
+                  ))}
+                </>
               )}
             </tbody>
           </table>
@@ -389,6 +407,12 @@ export default function UsersPage() {
                 <div className="detail-row">
                   <span className="detail-key">ID người dùng</span>
                   <span className="detail-value detail-mono">{selectedUser.id}</span>
+                </div>
+                <div className="detail-row">
+                  <span className="detail-key">Email</span>
+                  <span className="detail-value">
+                    {selectedUser.email || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Chưa cập nhật</span>}
+                  </span>
                 </div>
                 <div className="detail-row">
                   <span className="detail-key">Vai trò</span>
