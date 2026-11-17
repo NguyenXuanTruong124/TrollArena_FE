@@ -13,10 +13,13 @@ function StatusBadge({ status }) {
   const s = status?.toLowerCase()
   const cfg = {
     completed: { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
+    paid:      { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
     success:   { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
     pending:   { cls: 'badge-warning', dot: 'var(--warning)', label: 'Chờ xử lý' },
     failed:    { cls: 'badge-error',   dot: 'var(--error)',   label: 'Thất bại' },
-  }[s] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status || 'Khác' }
+    cancelled: { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Đã hủy' },
+    canceled:  { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Đã hủy' },
+  }[s] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status === 'cancelled' || status === 'canceled' ? 'Đã hủy' : (status || 'Khác') }
 
   return (
     <span className={`badge ${cfg.cls}`}>
@@ -126,6 +129,7 @@ export default function TransactionsPage() {
                 ['completed', 'Thành công'],
                 ['pending', 'Chờ xử lý'],
                 ['failed', 'Thất bại'],
+                ['cancelled', 'Đã hủy'],
               ].map(([v, l]) => (
                 <button
                   key={v}
@@ -257,7 +261,7 @@ export default function TransactionsPage() {
                 ['Người nạp tiền', `${selected.users?.display_name || ''} (@${selected.users?.username || ''})`],
                 ['Số tiền thanh toán', fmtPrice(selected.amount, selected.fiat_currency)],
                 ['Gems nhận được', `💎 ${selected.gem_amount || 0} Gems`],
-                ['Trạng thái', selected.status === 'completed' ? '✅ Thành công' : selected.status === 'pending' ? '⏳ Chờ xử lý' : '❌ Thất bại'],
+                ['Trạng thái', selected.status === 'completed' || selected.status === 'success' || selected.status === 'PAID' ? '✅ Thành công' : selected.status === 'pending' ? '⏳ Chờ xử lý' : selected.status === 'cancelled' || selected.status === 'canceled' ? '⚪ Đã hủy' : '❌ Thất bại'],
                 ['Thời gian tạo', selected.created_at ? new Date(selected.created_at).toLocaleString('vi-VN') : '—'],
               ].map(([k, v]) => (
                 <div key={k} className="txn-detail-row">

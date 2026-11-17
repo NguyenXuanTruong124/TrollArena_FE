@@ -44,9 +44,12 @@ function StatusBadge({ status }) {
     inactive:    { cls: 'badge-muted',   dot: 'var(--text-dim)',label: 'Vô hiệu' },
     banned:      { cls: 'badge-error',   dot: 'var(--error)',   label: 'Bị cấm' },
     completed:   { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
+    paid:        { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
     success:     { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
     pending:     { cls: 'badge-warning', dot: 'var(--warning)', label: 'Chờ xử lý' },
     failed:      { cls: 'badge-error',   dot: 'var(--error)',   label: 'Thất bại' },
+    cancelled:   { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Đã hủy' },
+    canceled:    { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Đã hủy' },
   }
   const cfg = map[s] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status || 'Khác' }
   return (
