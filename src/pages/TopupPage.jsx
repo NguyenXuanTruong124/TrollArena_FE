@@ -6,80 +6,15 @@ import paymentService from '@/services/paymentService'
 import authService from '@/services/authService'
 import './TopupPage.css'
 
-const FALLBACK_PACKAGES = [
-  {
-    id: 'GEM_50',
-    name: 'Túi Gems Nhỏ',
-    amountVnd: 10000,
-    baseGems: 50,
-    bonusGems: 0,
-    totalGems: 50,
-    bonusPercent: 0,
-    description: 'Nạp 10.000đ nhận 50 Gems',
-  },
-  {
-    id: 'GEM_110',
-    name: 'Túi Gems Vừa',
-    amountVnd: 20000,
-    baseGems: 100,
-    bonusGems: 10,
-    totalGems: 110,
-    bonusPercent: 10,
-    description: 'Nạp 20.000đ nhận 110 Gems (+10% Bonus)',
-    isPopular: true,
-  },
-  {
-    id: 'GEM_300',
-    name: 'Rương Gems Đồng',
-    amountVnd: 50000,
-    baseGems: 250,
-    bonusGems: 50,
-    totalGems: 300,
-    bonusPercent: 20,
-    description: 'Nạp 50.000đ nhận 300 Gems (+20% Bonus)',
-  },
-  {
-    id: 'GEM_650',
-    name: 'Rương Gems Bạc',
-    amountVnd: 100000,
-    baseGems: 500,
-    bonusGems: 150,
-    totalGems: 650,
-    bonusPercent: 30,
-    description: 'Nạp 100.000đ nhận 650 Gems (+30% Bonus)',
-    isPopular: true,
-  },
-  {
-    id: 'GEM_1400',
-    name: 'Rương Gems Vàng',
-    amountVnd: 200000,
-    baseGems: 1000,
-    bonusGems: 400,
-    totalGems: 1400,
-    bonusPercent: 40,
-    description: 'Nạp 200.000đ nhận 1400 Gems (+40% Bonus)',
-  },
-  {
-    id: 'GEM_4000',
-    name: 'Kho Báu Gems Hoàng Gia',
-    amountVnd: 500000,
-    baseGems: 2500,
-    bonusGems: 1500,
-    totalGems: 4000,
-    bonusPercent: 60,
-    description: 'Nạp 500.000đ nhận 4000 Gems (+60% SIÊU KHUYẾN MÃI)',
-  },
-]
-
 export default function TopupPage() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [packages, setPackages] = useState(FALLBACK_PACKAGES)
+  const [packages, setPackages] = useState([])
   const [conversionRateText, setConversionRateText] = useState(
-    'Tỷ lệ cơ bản: 1.000 VNĐ = 5 Gems (Nạp càng nhiều thưởng càng cao)'
+    'Chọn gói nạp để nhận số lượng Gems tương ứng'
   )
-  const [selectedPackage, setSelectedPackage] = useState(FALLBACK_PACKAGES[1]) // Default package
+  const [selectedPackage, setSelectedPackage] = useState(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -97,16 +32,17 @@ export default function TopupPage() {
 
   // Đồng bộ và làm mới thông tin số dư người dùng
   useEffect(() => {
-    const updateUser = () => {
-      const u = authService.getCurrentUser()
-      setCurrentUser(u)
-      if (u) {
-        authService.getProfile().then((fresh) => {
-          if (fresh) setCurrentUser(fresh)
-        }).catch(() => {})
-      }
-    }
+    const updateUser = () => setCurrentUser(authService.getCurrentUser())
     updateUser()
+
+    if (authService.isAuthenticated()) {
+      authService
+        .getProfile()
+        .then((fresh) => {
+          if (fresh) setCurrentUser(fresh)
+        })
+        .catch(() => {})
+    }
 
     window.addEventListener('storage', updateUser)
     window.addEventListener('auth-change', updateUser)
@@ -139,14 +75,17 @@ export default function TopupPage() {
         const res = await paymentService.getPackages()
         if (isMounted && res) {
           const list = res.packages || res.data || res
-          if (Array.isArray(list) && list.length > 0) {
+          if (Array.isArray(list)) {
             setPackages(list)
             if (location.state?.selectedPackageId) {
               const matched = list.find((p) => p.id === location.state.selectedPackageId)
               if (matched) setSelectedPackage(matched)
-            } else {
+              else if (list.length > 0) setSelectedPackage(list[0])
+            } else if (list.length > 0) {
               const defaultPkg = list.find((p) => p.isPopular) || list[0]
               setSelectedPackage(defaultPkg)
+            } else {
+              setSelectedPackage(null)
             }
           }
           if (res.conversionRateText) {
@@ -430,40 +369,41 @@ export default function TopupPage() {
                 <div className="loading-spinner" />
                 <span>Đang tải danh sách gói nạp...</span>
               </div>
+            ) : packages.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--text-muted, #94a3b8)' }}>
+                Hiện tại chưa có gói nạp nào khả dụng. Vui lòng quay lại sau!
+              </div>
             ) : (
               <div className="packages-grid">
                 {packages.map((pkg) => {
                   const isSelected = selectedPackage?.id === pkg.id
+                  const totalGems = pkg.totalGems ?? pkg.gem_amount ?? pkg.gemAmount ?? 0
                   return (
                     <div
                       key={pkg.id}
                       className={`package-card ${isSelected ? 'selected' : ''}`}
                       onClick={() => setSelectedPackage(pkg)}
                     >
-                      {pkg.bonusPercent > 0 && (
-                        <div className="card-bonus-tag">+{pkg.bonusPercent}% BONUS</div>
-                      )}
-
                       <div className="pkg-icon-wrap">
                         <span className="pkg-icon">
-                          {pkg.totalGems >= 4000 ? '👑' : pkg.totalGems >= 1000 ? '🏆' : pkg.totalGems >= 300 ? '📦' : '💎'}
+                          {totalGems >= 4000 ? '👑' : totalGems >= 1000 ? '🏆' : totalGems >= 300 ? '📦' : '💎'}
                         </span>
                       </div>
 
                       <div className="pkg-name">{pkg.name}</div>
 
                       <div className="pkg-gems-total">
-                        <span className="gem-number">{pkg.totalGems.toLocaleString()}</span>
+                        <span className="gem-number">{totalGems.toLocaleString()}</span>
                         <span className="gem-text">GEMS</span>
                       </div>
 
-                      {pkg.bonusGems > 0 && (
-                        <div className="pkg-breakdown">
-                          Gốc: {pkg.baseGems} + Thưởng: <strong>+{pkg.bonusGems} Gems</strong>
+                      {pkg.description && (
+                        <div className="pkg-breakdown" style={{ color: 'var(--text-muted, #94a3b8)' }}>
+                          {pkg.description}
                         </div>
                       )}
 
-                      <div className="pkg-price">{formatVND(pkg.amountVnd)}</div>
+                      <div className="pkg-price">{formatVND(pkg.amountVnd ?? pkg.amount_vnd)}</div>
 
                       <div className="pkg-select-indicator">
                         {isSelected ? '✓ Đã Chọn' : 'Chọn Gói'}
@@ -501,24 +441,15 @@ export default function TopupPage() {
                   <div className="summary-row">
                     <span className="summary-label">Gems nhận được:</span>
                     <span className="summary-val gems-val">
-                      +{selectedPackage.totalGems.toLocaleString()} Gems
+                      +{(selectedPackage.totalGems ?? selectedPackage.gem_amount ?? selectedPackage.gemAmount ?? 0).toLocaleString()} Gems
                     </span>
                   </div>
-
-                  {selectedPackage.bonusGems > 0 && (
-                    <div className="summary-row bonus-row">
-                      <span className="summary-label">Khuyến mãi thêm:</span>
-                      <span className="summary-val bonus-val">
-                        +{selectedPackage.bonusGems} Gems ({selectedPackage.bonusPercent}%)
-                      </span>
-                    </div>
-                  )}
 
                   {isAuthenticated && (
                     <div className="summary-row after-topup-row">
                       <span className="summary-label">Tổng Gems sau nạp:</span>
                       <span className="summary-val after-topup-val">
-                        💎 {(userGems + selectedPackage.totalGems).toLocaleString()} Gems
+                        💎 {(userGems + (selectedPackage.totalGems ?? selectedPackage.gem_amount ?? selectedPackage.gemAmount ?? 0)).toLocaleString()} Gems
                       </span>
                     </div>
                   )}
