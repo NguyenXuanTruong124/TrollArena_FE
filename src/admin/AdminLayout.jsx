@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import authService from '@/services/authService'
 import {
-  House, Users, Tag, Package, CurrencyDollar,
+  House, Users, Tag, Package, CurrencyDollar, Coins,
   GameController, Desktop, AppWindow, MapTrifold,
   Bell, MagnifyingGlass, List, X, SignOut,
   ChartLine, ShieldCheck, ArrowClockwise
@@ -39,6 +39,7 @@ const NAV_SECTIONS = [
     label: 'Tài chính',
     items: [
       { label: 'Giao dịch',      to: '/admin/transactions', icon: CurrencyDollar },
+      { label: 'Gói nạp Gems',   to: '/admin/gem-packages', icon: Coins },
     ]
   }
 ]

@@ -16,6 +16,7 @@ import MatchesPage from '@/admin/pages/MatchesPage'
 import GameServersPage from '@/admin/pages/GameServersPage'
 import AppVersionsPage from '@/admin/pages/AppVersionsPage'
 import MapsPage from '@/admin/pages/MapsPage'
+import GemPackagesPage from '@/admin/pages/GemPackagesPage'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import authService from '@/services/authService'
 import config from '@/utils/config'
@@ -88,6 +89,7 @@ function App() {
         <Route path="game-servers" element={<GameServersPage />} />
         <Route path="app-versions" element={<AppVersionsPage />} />
         <Route path="maps" element={<MapsPage />} />
+        <Route path="gem-packages" element={<GemPackagesPage />} />
         {/* Catch-all: redirect to dashboard */}
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
