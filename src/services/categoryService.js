@@ -5,11 +5,12 @@ import axiosInstance from './axiosInstance'
  */
 const categoryService = {
   /**
-   * Lấy danh sách danh mục (nếu có endpoint GET)
-   * @param {{ page?: number, limit?: number, search?: string }} [params]
+   * Lấy danh sách danh mục (mặc định lấy all: true cho trang Admin)
+   * @param {{ page?: number, limit?: number, search?: string, all?: boolean }} [params]
    */
   getCategories: (params = {}) => {
-    return axiosInstance.get('/api/categories', { params })
+    const query = { all: true, ...params }
+    return axiosInstance.get('/api/categories', { params: query })
   },
 
   /**

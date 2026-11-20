@@ -25,22 +25,127 @@
 }
 
 /* Row actions */
-.category-actions { display: flex; gap: 4px; align-items: center; }
+.category-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
 
-/* Confirm delete warning */
-.delete-warning {
-  background: var(--error-light);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: var(--error);
+.btn-action-visible {
+  color: var(--text-muted);
+}
+.btn-action-visible:hover {
+  color: var(--warning);
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.btn-action-hidden {
+  color: var(--text-dim);
+}
+.btn-action-hidden:hover {
+  color: var(--success);
+  background: rgba(34, 197, 94, 0.1);
+}
+
+/* Row inactive */
+.row-inactive {
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.row-inactive td {
+  color: var(--text-dim);
+}
+
+/* Filter Status Tabs in toolbar */
+.category-status-tabs {
+  display: flex;
+  align-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
   border-radius: var(--r-md);
-  padding: var(--sp-3) var(--sp-4);
-  font-size: 13px;
-  margin-bottom: var(--sp-4);
-  line-height: 1.5;
+  padding: 2px;
+  gap: 2px;
+}
+
+.cat-tab-btn {
+  background: none;
+  border: none;
+  padding: 4px 10px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.cat-tab-btn:hover {
+  color: var(--text);
+}
+
+.cat-tab-btn.active {
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Toggle Switch Control inside Modal */
+.cat-toggle-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cat-toggle-control input {
+  display: none;
+}
+
+.cat-switch {
+  width: 38px;
+  height: 20px;
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  position: relative;
+  transition: all 0.2s ease;
+  display: inline-block;
+}
+
+.cat-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.cat-toggle-control input:checked + .cat-switch {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.cat-toggle-control input:checked + .cat-switch::after {
+  transform: translateX(18px);
+}
+
+.cat-toggle-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
 }
 
 /* Count badge in row */
-.items-count-badge { white-space: nowrap; }
+.items-count-badge {
+  white-space: nowrap;
+}
 
 /* Empty state */
 .table-empty-state {
@@ -48,9 +153,4 @@
   padding: 48px var(--sp-4);
   color: var(--text-dim);
   font-size: 14px;
-}
-.table-empty-icon {
-  font-size: 40px;
-  margin-bottom: var(--sp-3);
-  opacity: 0.5;
 }
