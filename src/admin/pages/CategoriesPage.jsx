@@ -1,9 +1,30 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, PencilSimple, Trash, MagnifyingGlass, X, CaretUp, CaretDown, ArrowClockwise, WarningCircle } from '@phosphor-icons/react'
+import {
+  Plus,
+  PencilSimple,
+  MagnifyingGlass,
+  X,
+  Eye,
+  EyeSlash,
+  WarningCircle,
+} from '@phosphor-icons/react'
 import { categoryService } from '@/services'
 import { useToastContext } from '@/context/ToastContext'
 import './CategoriesPage.css'
 
+function StatusBadge({ isActive }) {
+  return isActive ? (
+    <span className="badge badge-success">
+      <span className="badge-dot" style={{ background: 'var(--success)' }} />
+      Đang hiển thị
+    </span>
+  ) : (
+    <span className="badge badge-muted">
+      <span className="badge-dot" style={{ background: 'var(--text-dim)' }} />
+      Đã ẩn
+    </span>
+  )
+}
 
 function Modal({ title, onClose, children, footer }) {
   return (
@@ -26,10 +47,10 @@ export default function CategoriesPage() {
   const toast = useToastContext()
   const [categories, setCategories] = useState([])
   const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'active' | 'inactive'
   const [showAdd, setShowAdd] = useState(false)
   const [editItem, setEditItem] = useState(null)
-  const [deleteItem, setDeleteItem] = useState(null)
-  const [form, setForm] = useState({ name: '', slug: '', description: '' })
+  const [form, setForm] = useState({ name: '', description: '', isActive: true })
   const [saving, setSaving] = useState(false)
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState(null)
@@ -38,7 +59,7 @@ export default function CategoriesPage() {
     setLoading(true)
     setErrorMsg(null)
     try {
-      const res = await categoryService.getCategories()
+      const res = await categoryService.getCategories({ all: true })
       if (res && (res.data || Array.isArray(res))) {
         setCategories(res.data || res)
       } else {
@@ -57,20 +78,50 @@ export default function CategoriesPage() {
     fetchCategories()
   }, [fetchCategories])
 
-  const filtered = categories.filter(
-    (c) =>
+  const filtered = categories.filter((c) => {
+    const isActive = c.isActive ?? c.is_active ?? true
+    const nameMatch =
       c.name.toLowerCase().includes(search.toLowerCase()) ||
-      (c.slug && c.slug.toLowerCase().includes(search.toLowerCase()))
-  )
+      (c.description && c.description.toLowerCase().includes(search.toLowerCase()))
+    const statusMatch =
+      statusFilter === 'all' ||
+      (statusFilter === 'active' && isActive) ||
+      (statusFilter === 'inactive' && !isActive)
+
+    return nameMatch && statusMatch
+  })
 
   function openAdd() {
-    setForm({ name: '', slug: '', description: '' })
+    setForm({ name: '', description: '', isActive: true })
     setShowAdd(true)
   }
 
   function openEdit(item) {
-    setForm({ name: item.name, slug: item.slug || '', description: item.description || '' })
+    const active = item.isActive ?? item.is_active ?? true
+    setForm({
+      name: item.name,
+      description: item.description || '',
+      isActive: active,
+    })
     setEditItem(item)
+  }
+
+  async function handleToggleStatus(cat) {
+    const currentActive = cat.isActive ?? cat.is_active ?? true
+    const nextActive = !currentActive
+    try {
+      await categoryService.updateCategory(cat.id, { isActive: nextActive })
+      toast.success(
+        nextActive
+          ? `Đã kích hoạt hiển thị danh mục "${cat.name}"`
+          : `Đã ẩn danh mục "${cat.name}" khỏi Shop`
+      )
+      fetchCategories()
+    } catch (err) {
+      toast.error(
+        err.response?.data?.message || err.message || 'Không thể cập nhật trạng thái danh mục'
+      )
+    }
   }
 
   async function handleSave() {
@@ -83,16 +134,16 @@ export default function CategoriesPage() {
     try {
       if (editItem) {
         await categoryService.updateCategory(editItem.id, {
-          name: form.name,
-          description: form.description,
-          isActive: true,
+          name: form.name.trim(),
+          description: form.description?.trim() || '',
+          isActive: form.isActive,
         })
         toast.success(`Đã cập nhật danh mục "${form.name}" thành công`)
       } else {
         await categoryService.createCategory({
-          name: form.name,
-          description: form.description,
-          isActive: true,
+          name: form.name.trim(),
+          description: form.description?.trim() || '',
+          isActive: form.isActive,
         })
         toast.success(`Đã thêm danh mục "${form.name}" thành công`)
       }
@@ -106,12 +157,15 @@ export default function CategoriesPage() {
     }
   }
 
+  const activeCount = categories.filter((c) => c.isActive ?? c.is_active ?? true).length
+  const inactiveCount = categories.length - activeCount
+
   return (
     <>
       <div className="page-header">
         <div className="page-title-group">
           <h1 className="page-title">Danh mục vật phẩm</h1>
-          <p className="page-subtitle">Quản lý các nhóm phân loại item trong cửa hàng game.</p>
+          <p className="page-subtitle">Quản lý các nhóm phân loại item và trạng thái hiển thị trong cửa hàng game.</p>
         </div>
         <div className="page-actions">
           <button className="btn btn-primary" onClick={openAdd}>
@@ -132,6 +186,32 @@ export default function CategoriesPage() {
           <div className="table-toolbar-left">
             <span className="table-title">Danh sách phân loại</span>
             <span className="table-count">{filtered.length}</span>
+
+            {/* Filter Tabs */}
+            <div className="category-status-tabs">
+              <button
+                type="button"
+                className={`cat-tab-btn ${statusFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('all')}
+              >
+                Tất cả ({categories.length})
+              </button>
+              <button
+                type="button"
+                className={`cat-tab-btn ${statusFilter === 'active' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('active')}
+              >
+                Đang hiển thị ({activeCount})
+              </button>
+              <button
+                type="button"
+                className={`cat-tab-btn ${statusFilter === 'inactive' ? 'active' : ''}`}
+                onClick={() => setStatusFilter('inactive')}
+              >
+                Đã ẩn ({inactiveCount})
+              </button>
+            </div>
+
             <div className="search-box">
               <MagnifyingGlass className="search-box-icon" size={14} />
               <input
@@ -152,37 +232,62 @@ export default function CategoriesPage() {
                 <th>Tên danh mục</th>
                 <th>Mô tả</th>
                 <th>Số lượng items</th>
+                <th>Trạng thái</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((cat) => (
-                <tr key={cat.id}>
-                  <td style={{ fontWeight: 600, color: 'var(--text)' }}>{cat.name}</td>
-                  <td>
-                    <div className="description-cell">{cat.description || '—'}</div>
-                  </td>
-                  <td>
-                    <span className="badge badge-purple items-count-badge">{cat.itemCount ?? 0} items</span>
-                  </td>
-                  <td>
-                    <div className="category-actions">
-                      <button
-                        className="btn btn-ghost btn-icon btn-sm"
-                        title="Chỉnh sửa"
-                        onClick={() => openEdit(cat)}
-                        aria-label={`Chỉnh sửa ${cat.name}`}
-                      >
-                        <PencilSimple size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((cat) => {
+                const isActive = cat.isActive ?? cat.is_active ?? true
+                return (
+                  <tr key={cat.id} className={!isActive ? 'row-inactive' : ''}>
+                    <td style={{ fontWeight: 600, color: 'var(--text)' }}>
+                      <div className="cat-name-cell">
+                        <span>{cat.name}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <div className="description-cell">{cat.description || '—'}</div>
+                    </td>
+                    <td>
+                      <span className="badge badge-purple items-count-badge">
+                        {cat.itemCount ?? 0} items
+                      </span>
+                    </td>
+                    <td>
+                      <StatusBadge isActive={isActive} />
+                    </td>
+                    <td>
+                      <div className="category-actions">
+                        <button
+                          type="button"
+                          className={`btn btn-ghost btn-icon btn-sm ${
+                            isActive ? 'btn-action-visible' : 'btn-action-hidden'
+                          }`}
+                          title={isActive ? 'Bấm để ẩn danh mục khỏi Shop' : 'Bấm để hiển thị lại danh mục'}
+                          onClick={() => handleToggleStatus(cat)}
+                          aria-label={isActive ? `Ẩn ${cat.name}` : `Hiển thị ${cat.name}`}
+                        >
+                          {isActive ? <Eye size={15} /> : <EyeSlash size={15} />}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon btn-sm"
+                          title="Chỉnh sửa danh mục"
+                          onClick={() => openEdit(cat)}
+                          aria-label={`Chỉnh sửa ${cat.name}`}
+                        >
+                          <PencilSimple size={15} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="table-empty-state">
-                    Không tìm thấy danh mục nào
+                  <td colSpan={5} className="table-empty-state">
+                    Không tìm thấy danh mục nào phù hợp
                   </td>
                 </tr>
               )}
@@ -220,6 +325,7 @@ export default function CategoriesPage() {
               required
             />
           </div>
+
           <div className="form-group">
             <label className="form-label">Mô tả</label>
             <textarea
@@ -229,6 +335,23 @@ export default function CategoriesPage() {
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               style={{ minHeight: 80 }}
             />
+          </div>
+
+          <div className="form-group">
+            <label className="cat-toggle-control">
+              <input
+                type="checkbox"
+                checked={form.isActive}
+                onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
+              />
+              <span className="cat-switch" />
+              <span className="cat-toggle-text">
+                {form.isActive ? 'Cho phép hiển thị trong Shop' : 'Ẩn danh mục khỏi Shop'}
+              </span>
+            </label>
+            <p className="form-hint" style={{ marginTop: 4 }}>
+              Khi tắt, danh mục này sẽ tạm ẩn khỏi giao diện Shop của game và web.
+            </p>
           </div>
         </Modal>
       )}
@@ -262,6 +385,7 @@ export default function CategoriesPage() {
               required
             />
           </div>
+
           <div className="form-group">
             <label className="form-label">Mô tả</label>
             <textarea
@@ -271,6 +395,23 @@ export default function CategoriesPage() {
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               style={{ minHeight: 80 }}
             />
+          </div>
+
+          <div className="form-group">
+            <label className="cat-toggle-control">
+              <input
+                type="checkbox"
+                checked={form.isActive}
+                onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
+              />
+              <span className="cat-switch" />
+              <span className="cat-toggle-text">
+                {form.isActive ? 'Cho phép hiển thị trong Shop' : 'Ẩn danh mục khỏi Shop'}
+              </span>
+            </label>
+            <p className="form-hint" style={{ marginTop: 4 }}>
+              Khi tắt, danh mục này sẽ tạm ẩn khỏi giao diện Shop của game và web.
+            </p>
           </div>
         </Modal>
       )}
