@@ -30,7 +30,7 @@ function ToastItem({ toast, onRemove }) {
       <button
         className="toast-close"
         onClick={() => onRemove(toast.id)}
-        aria-label="Đóng thông báo"
+        aria-label="Close notification"
       >
         <X size={14} />
       </button>
@@ -48,7 +48,7 @@ function ToastItem({ toast, onRemove }) {
 export default function ToastContainer({ toasts, onRemove }) {
   if (!toasts.length) return null
   return (
-    <div className="toast-container" aria-label="Thông báo">
+    <div className="toast-container" aria-label="Notifications">
       {toasts.map((t) => (
         <ToastItem key={t.id} toast={t} onRemove={onRemove} />
       ))}
@@ -71,13 +71,13 @@ export function useToast() {
   }, [])
 
   const toast = {
-    success: (message, title = 'Thành công', duration = 3500) =>
+    success: (message, title = 'Success', duration = 3500) =>
       add({ type: 'success', title, message, duration }),
-    error: (message, title = 'Lỗi', duration = 5000) =>
+    error: (message, title = 'Error', duration = 5000) =>
       add({ type: 'error', title, message, duration }),
-    warning: (message, title = 'Cảnh báo', duration = 4000) =>
+    warning: (message, title = 'Warning', duration = 4000) =>
       add({ type: 'warning', title, message, duration }),
-    info: (message, title, duration = 4000) =>
+    info: (message, title = 'Info', duration = 4000) =>
       add({ type: 'info', title, message, duration }),
   }
 

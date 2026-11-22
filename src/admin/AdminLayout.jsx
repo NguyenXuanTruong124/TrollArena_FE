@@ -13,33 +13,33 @@ import './admin.css'
 /* ── Navigation config ────────────────────────────────────── */
 const NAV_SECTIONS = [
   {
-    label: 'Tổng quan',
+    label: 'Overview',
     items: [
       { label: 'Dashboard',      to: '/admin',              icon: House,          exact: true },
     ]
   },
   {
-    label: 'Quản lý',
+    label: 'Management',
     items: [
-      { label: 'Người dùng',     to: '/admin/users',        icon: Users },
-      { label: 'Danh mục',       to: '/admin/categories',   icon: Tag },
-      { label: 'Vật phẩm',       to: '/admin/items',        icon: Package },
-      { label: 'Bản đồ',         to: '/admin/maps',         icon: MapTrifold },
+      { label: 'Users',          to: '/admin/users',        icon: Users },
+      { label: 'Categories',     to: '/admin/categories',   icon: Tag },
+      { label: 'Items',          to: '/admin/items',        icon: Package },
+      { label: 'Maps',           to: '/admin/maps',         icon: MapTrifold },
     ]
   },
   {
     label: 'Game',
     items: [
       { label: 'Game Servers',   to: '/admin/game-servers', icon: Desktop },
-      { label: 'Trận đấu',       to: '/admin/matches',      icon: GameController },
+      { label: 'Matches',        to: '/admin/matches',      icon: GameController },
       { label: 'App Versions',   to: '/admin/app-versions', icon: AppWindow },
     ]
   },
   {
-    label: 'Tài chính',
+    label: 'Finance',
     items: [
-      { label: 'Giao dịch',      to: '/admin/transactions', icon: CurrencyDollar },
-      { label: 'Gói nạp Gems',   to: '/admin/gem-packages', icon: Coins },
+      { label: 'Transactions',   to: '/admin/transactions', icon: CurrencyDollar },
+      { label: 'Gem Packages',   to: '/admin/gem-packages', icon: Coins },
     ]
   }
 ]
@@ -118,7 +118,7 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
                     </span>
                     <span className="nav-item-label">{item.label}</span>
                     {item.badge && (
-                      <span className="nav-badge" aria-label={`${item.badge} thông báo`}>
+                      <span className="nav-badge" aria-label={`${item.badge} notifications`}>
                         {item.badge}
                       </span>
                     )}
@@ -152,11 +152,11 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
           <button
             className="nav-item"
             onClick={handleLogout}
-            aria-label="Đăng xuất"
+            aria-label="Sign out"
           >
             <span className="nav-item-icon" aria-hidden="true"><SignOut size={19} /></span>
-            <span className="nav-item-label">Đăng xuất</span>
-            <span className="nav-tooltip" aria-hidden="true">Đăng xuất</span>
+            <span className="nav-item-label">Sign out</span>
+            <span className="nav-tooltip" aria-hidden="true">Sign out</span>
           </button>
         </div>
       </aside>
@@ -229,7 +229,7 @@ export default function AdminLayout() {
               <button
                 className="header-toggle-btn"
                 onClick={handleToggle}
-                aria-label={mobileOpen ? 'Đóng menu' : collapsed ? 'Mở rộng sidebar' : 'Thu nhỏ sidebar'}
+                aria-label={mobileOpen ? 'Close menu' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
                 aria-expanded={mobileOpen || !collapsed}
               >
                 {mobileOpen ? <X size={17} /> : <List size={17} />}
@@ -240,17 +240,17 @@ export default function AdminLayout() {
                 <input
                   className="header-search-input"
                   type="search"
-                  placeholder="Tìm kiếm..."
-                  aria-label="Tìm kiếm trong admin"
+                  placeholder="Search..."
+                  aria-label="Search admin"
                 />
               </div>
 
               <div className="header-actions">
-                <button className="header-action-btn" aria-label="Thông báo">
+                <button className="header-action-btn" aria-label="Notifications">
                   <Bell size={18} />
                   <span className="notif-dot" aria-hidden="true" />
                 </button>
-                <button className="header-action-btn" aria-label="Phân tích">
+                <button className="header-action-btn" aria-label="Analytics">
                   <ChartLine size={18} />
                 </button>
 
@@ -260,7 +260,7 @@ export default function AdminLayout() {
                   className="header-user"
                   role="button"
                   tabIndex={0}
-                  aria-label="Menu tài khoản"
+                  aria-label="Account menu"
                   onKeyDown={e => e.key === 'Enter' && e.currentTarget.click()}
                 >
                   <div className="header-avatar" aria-hidden="true">A</div>
