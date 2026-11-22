@@ -5,6 +5,17 @@ export const ACCESS_TOKEN_KEY = 'access_token'
 export const REFRESH_TOKEN_KEY = 'refresh_token'
 export const USER_INFO_KEY = 'user_info'
 export const AUTH_EXPIRES_AT_KEY = 'auth_expires_at'
+export const SLIDING_SESSION_MS = 30 * 60 * 1000 // 30 phút
+
+/**
+ * Gia hạn trượt phiên làm việc thêm 30 phút khi người dùng có hoạt động / request
+ */
+export const slideAuthSession = () => {
+  const token = sessionStorage.getItem(ACCESS_TOKEN_KEY)
+  if (token) {
+    sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SLIDING_SESSION_MS))
+  }
+}
 
 /**
  * Xóa sạch thông tin phiên đăng nhập
@@ -99,6 +110,9 @@ axiosInstance.interceptors.request.use(
 // ── 2. Response Interceptor ─────────────────────────────────────
 axiosInstance.interceptors.response.use(
   (response) => {
+    // Gia hạn trượt phiên đăng nhập thêm 30 phút vì người dùng đang thao tác
+    slideAuthSession()
+
     if (import.meta.env.DEV) {
       const method = (response.config.method || 'GET').toUpperCase()
       const url = response.config.url
@@ -171,7 +185,7 @@ axiosInstance.interceptors.response.use(
           if (newRefreshToken) {
             sessionStorage.setItem(REFRESH_TOKEN_KEY, newRefreshToken)
           }
-          sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + 30 * 60 * 1000))
+          slideAuthSession()
 
           axiosInstance.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`
           originalRequest.headers.Authorization = `Bearer ${newAccessToken}`

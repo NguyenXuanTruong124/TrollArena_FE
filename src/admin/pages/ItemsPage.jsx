@@ -1,13 +1,15 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, PencilSimple, Trash, MagnifyingGlass, X, Eye, WarningCircle, ArrowClockwise } from '@phosphor-icons/react'
+import { Plus, PencilSimple, Trash, MagnifyingGlass, X, Eye, EyeSlash, WarningCircle, ArrowClockwise } from '@phosphor-icons/react'
 import { itemService, categoryService } from '@/services'
 import { useToastContext } from '@/context/ToastContext'
 import './ItemsPage.css'
 
 const PAGE_SIZE = 10
 
-function StatusBadge({ status }) {
-  const isActive = status === 'active' || status === true
+function StatusBadge({ status, isActive: isActiveProp }) {
+  const isActive = isActiveProp !== undefined
+    ? (isActiveProp === true || isActiveProp === 'active')
+    : (status === 'active' || status === true)
   return isActive ? (
     <span className="badge badge-success">
       <span className="badge-dot" style={{ background: 'var(--success)' }} />
@@ -39,7 +41,6 @@ export default function ItemsPage() {
   const [form, setForm] = useState({
     name: '',
     categoryId: '',
-    itemType: 'weapon',
     price: 500,
     currencyType: 'coins',
     stock: 100,
@@ -80,11 +81,18 @@ export default function ItemsPage() {
   const filtered = items.filter((item) => {
     const q = search.toLowerCase()
     const nameMatch = item.name.toLowerCase().includes(q)
-    const catMatch = catFilter === 'all' || item.category === catFilter || item.categoryId === catFilter
+    const catMatch =
+      catFilter === 'all' ||
+      item.category === catFilter ||
+      item.categoryId === catFilter ||
+      item.category_id === catFilter ||
+      item.categories?.id === catFilter ||
+      item.categories?.name === catFilter
+    const active = item.is_active ?? item.isActive ?? (item.status === 'active') ?? true
     const statusMatch =
       statusFilter === 'all' ||
-      (statusFilter === 'active' && (item.status === 'active' || item.isActive)) ||
-      (statusFilter === 'disabled' && (item.status === 'disabled' || item.isActive === false))
+      (statusFilter === 'active' && Boolean(active)) ||
+      (statusFilter === 'disabled' && !active)
     return nameMatch && catMatch && statusMatch
   })
 
@@ -95,7 +103,6 @@ export default function ItemsPage() {
     setForm({
       name: '',
       categoryId: categories[0]?.id || '',
-      itemType: 'weapon',
       price: 500,
       currencyType: 'coins',
       stock: 100,
@@ -106,14 +113,14 @@ export default function ItemsPage() {
   }
 
   function openEdit(item) {
+    const active = item.is_active ?? item.isActive ?? (item.status === 'active') ?? true
     setForm({
       name: item.name,
-      categoryId: item.categoryId || categories[0]?.id || '',
-      itemType: item.itemType || 'weapon',
+      categoryId: item.categoryId || item.category_id || item.categories?.id || categories[0]?.id || '',
       price: item.price,
-      currencyType: item.currencyType || 'coins',
+      currencyType: item.currencyType || item.currency_type || 'coins',
       stock: item.stock || 100,
-      status: item.status === 'disabled' || item.isActive === false ? 'disabled' : 'active',
+      status: active ? 'active' : 'disabled',
     })
     setEditItem(item)
     setShowModal(true)
@@ -131,7 +138,6 @@ export default function ItemsPage() {
         await itemService.updateItem(editItem.id, {
           name: form.name,
           categoryId: form.categoryId,
-          itemType: form.itemType,
           price: Number(form.price),
           currencyType: form.currencyType,
           isActive: form.status === 'active',
@@ -141,7 +147,6 @@ export default function ItemsPage() {
         await itemService.createItem({
           name: form.name,
           categoryId: form.categoryId,
-          itemType: form.itemType,
           price: Number(form.price),
           currencyType: form.currencyType,
           isActive: form.status === 'active',
@@ -166,6 +171,22 @@ export default function ItemsPage() {
       toast.error(err.response?.data?.message || err.message || 'Lỗi khi vô hiệu hóa')
     }
     setDeleteItem(null)
+  }
+
+  async function handleToggleStatus(item) {
+    const currentActive = item.is_active ?? item.isActive ?? (item.status === 'active') ?? true
+    const nextActive = !currentActive
+    try {
+      await itemService.updateItem(item.id, { isActive: nextActive })
+      toast.success(
+        nextActive
+          ? `Đã bật hiển thị vật phẩm "${item.name}" trong Shop`
+          : `Đã ẩn vật phẩm "${item.name}" khỏi Shop game`
+      )
+      fetchItems()
+    } catch (err) {
+      toast.error(err.response?.data?.message || err.message || 'Lỗi khi cập nhật trạng thái')
+    }
   }
 
   const fmtPrice = (v, curr = 'coins') =>
@@ -258,7 +279,7 @@ export default function ItemsPage() {
             <thead>
               <tr>
                 <th>Tên vật phẩm</th>
-                <th>Phân loại</th>
+                <th>Danh mục</th>
                 <th>Giá bán</th>
                 <th>Tồn kho</th>
                 <th>Trạng thái</th>
@@ -290,7 +311,7 @@ export default function ItemsPage() {
                     </div>
                   </td>
                   <td>
-                    <span className="badge badge-info">{item.category || item.item_type || 'Weapon'}</span>
+                    <span className="badge badge-info">{item.categories?.name || item.category || '—'}</span>
                   </td>
                   <td className="item-price">{fmtPrice(item.price, item.currencyType || item.currency_type)}</td>
                   <td>
@@ -301,15 +322,31 @@ export default function ItemsPage() {
                     )}
                   </td>
                   <td>
-                    <StatusBadge status={item.status} />
+                    <StatusBadge isActive={item.is_active ?? item.isActive ?? (item.status === 'active')} />
                   </td>
-                  <td style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>{item.createdAt || '—'}</td>
+                  <td style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
+                    {item.created_at ? new Date(item.created_at).toLocaleDateString('vi-VN') : (item.createdAt || '—')}
+                  </td>
                   <td>
                     <div className="item-actions">
                       <button
                         className="btn btn-ghost btn-icon btn-sm"
+                        onClick={() => handleToggleStatus(item)}
+                        aria-label={(item.is_active ?? item.isActive ?? (item.status === 'active') ?? true) ? `Ẩn ${item.name}` : `Hiện ${item.name}`}
+                        title={(item.is_active ?? item.isActive ?? (item.status === 'active') ?? true) ? 'Ẩn khỏi Shop game' : 'Hiện trên Shop game'}
+                        style={{ color: (item.is_active ?? item.isActive ?? (item.status === 'active') ?? true) ? 'var(--text-muted)' : 'var(--warning)' }}
+                      >
+                        {(item.is_active ?? item.isActive ?? (item.status === 'active') ?? true) ? (
+                          <EyeSlash size={14} />
+                        ) : (
+                          <Eye size={14} />
+                        )}
+                      </button>
+                      <button
+                        className="btn btn-ghost btn-icon btn-sm"
                         onClick={() => openEdit(item)}
                         aria-label={`Sửa ${item.name}`}
+                        title="Chỉnh sửa vật phẩm"
                       >
                         <PencilSimple size={14} />
                       </button>
@@ -394,37 +431,23 @@ export default function ItemsPage() {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div className="form-group">
-                  <label className="form-label">Danh mục</label>
-                  <select
-                    className="form-select"
-                    value={form.categoryId}
-                    onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
-                  >
-                    {categories.length === 0 ? (
-                      <option value="">-- Đang tải danh mục --</option>
-                    ) : categories.map((c) => (
+              <div className="form-group">
+                <label className="form-label">Danh mục</label>
+                <select
+                  className="form-select"
+                  value={form.categoryId}
+                  onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
+                >
+                  {categories.length === 0 ? (
+                    <option value="">-- Đang tải danh mục --</option>
+                  ) : (
+                    categories.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
                       </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Loại vật phẩm</label>
-                  <select
-                    className="form-select"
-                    value={form.itemType}
-                    onChange={(e) => setForm((f) => ({ ...f, itemType: e.target.value }))}
-                  >
-                    <option value="weapon">Vũ khí (Weapon)</option>
-                    <option value="skin">Trang phục (Skin)</option>
-                    <option value="accessory">Phụ kiện (Accessory)</option>
-                    <option value="effect">Hiệu ứng (Effect)</option>
-                  </select>
-                </div>
+                    ))
+                  )}
+                </select>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -449,6 +472,18 @@ export default function ItemsPage() {
                     <option value="gems">💎 Ngọc (Gems)</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="form-group" style={{ marginTop: 12 }}>
+                <label className="form-label">Trạng thái bán</label>
+                <select
+                  className="form-select"
+                  value={form.status}
+                  onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                >
+                  <option value="active">🟢 Đang bán (Hiển thị trong game)</option>
+                  <option value="disabled">🔴 Đã ẩn (Không hiển thị trong game)</option>
+                </select>
               </div>
             </div>
             <div className="modal-footer">

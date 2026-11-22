@@ -5,11 +5,12 @@ import axiosInstance from './axiosInstance'
  */
 const itemService = {
   /**
-   * Lấy danh sách vật phẩm
-   * @param {{ page?: number, limit?: number, search?: string, categoryId?: string, isActive?: boolean }} [params]
+   * Lấy danh sách vật phẩm (mặc định lấy all: true cho trang Admin)
+   * @param {{ page?: number, limit?: number, search?: string, categoryId?: string, isActive?: boolean, all?: boolean }} [params]
    */
   getItems: (params = {}) => {
-    return axiosInstance.get('/api/items', { params })
+    const query = { all: true, limit: 100, ...params }
+    return axiosInstance.get('/api/items', { params: query })
   },
 
   /**

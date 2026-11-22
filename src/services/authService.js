@@ -3,6 +3,8 @@ import axiosInstance, {
   REFRESH_TOKEN_KEY,
   USER_INFO_KEY,
   AUTH_EXPIRES_AT_KEY,
+  SLIDING_SESSION_MS,
+  slideAuthSession,
   clearAuthStorage,
   getStoredToken,
 } from './axiosInstance'
@@ -25,7 +27,7 @@ const authService = {
       if (data.user) {
         sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(data.user))
       }
-      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SESSION_LIFETIME_MS))
+      slideAuthSession()
       window.dispatchEvent(new Event('auth-change'))
     }
     return data
@@ -45,7 +47,7 @@ const authService = {
       if (data.user) {
         sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(data.user))
       }
-      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SESSION_LIFETIME_MS))
+      slideAuthSession()
       window.dispatchEvent(new Event('auth-change'))
     }
     return data
@@ -63,7 +65,7 @@ const authService = {
       if (data.refreshToken) {
         sessionStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken)
       }
-      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SESSION_LIFETIME_MS))
+      slideAuthSession()
       window.dispatchEvent(new Event('auth-change'))
     }
     return data
