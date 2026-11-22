@@ -16,6 +16,7 @@ const matchService = {
     }
     if (params.search?.trim()) query.search = params.search.trim()
     if (params.status && params.status !== 'all') query.status = params.status
+    if (params.order) query.order = params.order
 
     return axiosInstance.get('/api/admin/matches', { params: query })
   },

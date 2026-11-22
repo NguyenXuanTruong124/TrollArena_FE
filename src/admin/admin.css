@@ -166,18 +166,93 @@
   width: var(--sidebar-collapsed);
 }
 
-/* --- Logo ---------------------------------------------------- */
+/* --- Sidebar Header Box (Logo + Toggle) ---------------------- */
+.sidebar-header-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-3);
+  height: var(--header-h);
+  border-bottom: 1px solid var(--divider);
+  flex-shrink: 0;
+  gap: var(--sp-2);
+}
+
 .sidebar-logo {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
-  padding: 0 var(--sp-4);
-  height: var(--header-h);
-  border-bottom: 1px solid var(--divider);
-  flex-shrink: 0;
   text-decoration: none;
   overflow: hidden;
   white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.sidebar-toggle-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  background: rgba(124, 58, 237, 0.08);
+  border-radius: var(--r-md);
+  color: var(--text-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--dur-fast) var(--ease);
+  flex-shrink: 0;
+}
+
+.sidebar-toggle-btn:hover {
+  border-color: rgba(167, 139, 250, 0.4);
+  color: #fff;
+  background: rgba(124, 58, 237, 0.2);
+}
+
+/* Collapsed state (width: 68px) */
+.admin-sidebar.collapsed .sidebar-header-box {
+  padding: 0;
+  justify-content: center;
+}
+
+.admin-sidebar.collapsed .sidebar-logo {
+  display: none;
+}
+
+.admin-sidebar.collapsed .sidebar-toggle-btn {
+  margin: 0 auto;
+}
+
+/* Mobile floating toggle button */
+.admin-mobile-toggle-btn {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .admin-mobile-toggle-btn {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 99;
+    width: 38px;
+    height: 38px;
+    background: #121226;
+    border: 1px solid rgba(167, 139, 250, 0.3);
+    border-radius: var(--r-md);
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    transition: all var(--dur-fast) var(--ease);
+  }
+  .admin-mobile-toggle-btn:hover {
+    background: #1e1b4b;
+    border-color: rgba(167, 139, 250, 0.6);
+  }
 }
 
 .sidebar-logo-icon {
@@ -927,39 +1002,60 @@ table.admin-table {
 .tab-btn.active { background: var(--surface-3); color: var(--secondary); font-weight: 600; box-shadow: var(--shadow-sm); }
 
 /* ── 17. Form elements ──────────────────────────────────────── */
-.form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: var(--sp-4); }
-.form-label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); }
-.form-required { color: var(--accent); margin-left: 3px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--sp-4); }
+.form-label { font-size: 13px; font-weight: 600; color: #cbd5e1; }
+.form-required { color: #f43f5e; margin-left: 3px; }
 
+.form-control,
 .form-input,
 .form-select,
 .form-textarea {
   width: 100%;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  color: var(--text);
-  padding: 9px 12px;
-  font-family: var(--font);
+  background: #0f0f23;
+  border: 1px solid rgba(167, 139, 250, 0.24);
+  border-radius: 8px;
+  color: #f8fafc;
+  padding: 10px 14px;
+  font-family: inherit;
   font-size: 13.5px;
   outline: none;
-  transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
+  transition: all var(--dur-fast) var(--ease);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3);
 }
-.form-input::placeholder,
-.form-textarea::placeholder { color: var(--text-dim); }
+
+.form-control:hover,
+.form-input:hover,
+.form-select:hover,
+.form-textarea:hover {
+  border-color: rgba(167, 139, 250, 0.45);
+  background: #13132e;
+}
+
+.form-control:focus,
 .form-input:focus,
 .form-select:focus,
-.form-textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+.form-textarea:focus {
+  border-color: #8b5cf6;
+  background: #171738;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25), 0 0 14px rgba(139, 92, 246, 0.15);
+}
+
+.form-control::placeholder,
+.form-input::placeholder,
+.form-textarea::placeholder {
+  color: rgba(148, 163, 184, 0.45);
+}
+
 .form-select {
   appearance: none;
   cursor: pointer;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%2394A3B8' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: right 10px center;
-  padding-right: 30px;
+  background-position: right 12px center;
+  padding-right: 34px;
 }
-.form-select option { background: var(--surface-2); color: var(--text); }
-.form-textarea { resize: vertical; min-height: 80px; }
+.form-select option { background: #121226; color: var(--text); }
+.form-textarea { resize: vertical; min-height: 85px; line-height: 1.5; }
 .form-hint  { font-size: 11.5px; color: var(--text-dim); }
 .form-error { font-size: 11.5px; color: var(--error); }
 

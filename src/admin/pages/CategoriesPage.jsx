@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Plus,
   PencilSimple,
@@ -27,8 +27,27 @@ function StatusBadge({ isActive }) {
 }
 
 function Modal({ title, onClose, children, footer }) {
+  const isMouseDownOnBackdrop = useRef(false)
+
+  const handleMouseDown = (e) => {
+    isMouseDownOnBackdrop.current = (e.target === e.currentTarget)
+  }
+
+  const handleMouseUp = (e) => {
+    // Only close if BOTH mousedown AND mouseup occurred directly on the backdrop overlay
+    // Prevents accidental modal close when dragging mouse to select text or pasting from clipboard
+    if (isMouseDownOnBackdrop.current && e.target === e.currentTarget) {
+      onClose()
+    }
+    isMouseDownOnBackdrop.current = false
+  }
+
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div
+      className="modal-overlay"
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+    >
       <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="modal-header">
           <h2 className="modal-title">{title}</h2>
