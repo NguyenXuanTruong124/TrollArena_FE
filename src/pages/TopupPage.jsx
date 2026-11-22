@@ -12,7 +12,7 @@ export default function TopupPage() {
 
   const [packages, setPackages] = useState([])
   const [conversionRateText, setConversionRateText] = useState(
-    'Chọn gói nạp để nhận số lượng Gems tương ứng'
+    'Select a top-up package to receive the corresponding amount of Gems'
   )
   const [selectedPackage, setSelectedPackage] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -89,7 +89,11 @@ export default function TopupPage() {
             }
           }
           if (res.conversionRateText) {
-            setConversionRateText(res.conversionRateText)
+            if (res.conversionRateText === 'Chọn gói nạp để nhận Gems tương ứng') {
+              setConversionRateText('Select a top-up package to receive the corresponding amount of Gems')
+            } else {
+              setConversionRateText(res.conversionRateText)
+            }
           }
         }
       } catch (err) {
@@ -185,10 +189,10 @@ export default function TopupPage() {
 
       if (res && (res.qrCode || res.checkoutUrl)) {
         setPaymentResult(res)
-        setCountdown(600) // Reset 10 phút
+        setCountdown(600) // Reset 10 minutes
         setIsPaidSuccess(false)
       } else {
-        throw new Error(res?.message || 'Không nhận được dữ liệu thanh toán từ cổng PayOS.')
+        throw new Error(res?.message || 'Did not receive payment data from PayOS gateway.')
       }
     } catch (err) {
       console.error('Payment initiation error:', err)
@@ -196,14 +200,14 @@ export default function TopupPage() {
         err.response?.data?.message ||
         err.response?.data?.error ||
         err.message ||
-        'Khởi tạo thanh toán thất bại. Vui lòng thử lại.'
+        'Payment initiation failed. Please try again.'
       setError(msg)
     } finally {
       setSubmitting(false)
     }
   }
 
-  // Sao chép văn bản
+  // Copy to clipboard
   const copyToClipboard = (text, fieldName) => {
     if (!text) return
     navigator.clipboard.writeText(String(text))
@@ -211,7 +215,7 @@ export default function TopupPage() {
     setTimeout(() => setCopiedField(null), 2000)
   }
 
-  // Kiểm tra thủ công khi người dùng bấm nút "Tôi Đã Chuyển Khoản"
+  // Manual check when user clicks "I Have Transferred"
   const handleCheckManual = async () => {
     try {
       setCheckingManual(true)
@@ -246,14 +250,14 @@ export default function TopupPage() {
     }
   }
 
-  // Hủy đơn nạp tiền
+  // Cancel order
   const handleCancelOrder = async () => {
     if (!paymentResult?.orderCode) {
       setPaymentResult(null)
       return
     }
 
-    if (window.confirm(`Bạn có chắc chắn muốn hủy đơn nạp #${paymentResult.orderCode} không?`)) {
+    if (window.confirm(`Are you sure you want to cancel order #${paymentResult.orderCode}?`)) {
       try {
         setCancellingOrder(true)
         await paymentService.cancelPayment(paymentResult.orderCode)
@@ -285,9 +289,9 @@ export default function TopupPage() {
         <div className="topup-header">
           <div className="topup-pill">
             <span className="pill-icon">💎</span>
-            <span>CỔNG NẠP GEMS CHÍNH THỨC</span>
+            <span>OFFICIAL GEMS TOP-UP PORTAL</span>
           </div>
-          <h1 className="topup-title">Nạp Gems TrollArena</h1>
+          <h1 className="topup-title">TrollArena Gem Top-Up</h1>
           <p className="topup-subtitle">{conversionRateText}</p>
         </div>
 
@@ -296,7 +300,7 @@ export default function TopupPage() {
           <div className="user-bar-left">
             <span className="user-icon">👤</span>
             <div>
-              <div className="user-label">Tài khoản nhận Gems:</div>
+              <div className="user-label">Receiving Account:</div>
               <div className="user-val">
                 {isAuthenticated ? (
                   <>
@@ -304,7 +308,7 @@ export default function TopupPage() {
                     {currentUser?.role && <span className="user-badge">{currentUser.role}</span>}
                   </>
                 ) : (
-                  <span className="user-guest">Chưa đăng nhập (Vui lòng đăng nhập trước khi thanh toán)</span>
+                  <span className="user-guest">Not signed in (Please sign in before checkout)</span>
                 )}
               </div>
             </div>
@@ -314,12 +318,12 @@ export default function TopupPage() {
           {isAuthenticated && (
             <div className="user-bar-balances">
               <div className="balance-item balance-gems">
-                <span className="bal-label">Số dư Gems:</span>
+                <span className="bal-label">Gems Balance:</span>
                 <strong className="bal-val">💎 {userGems.toLocaleString()}</strong>
               </div>
               {userCoins > 0 && (
                 <div className="balance-item balance-coins">
-                  <span className="bal-label">Số dư Vàng:</span>
+                  <span className="bal-label">Gold Balance:</span>
                   <strong className="bal-val">🪙 {userCoins.toLocaleString()}</strong>
                 </div>
               )}
@@ -333,16 +337,16 @@ export default function TopupPage() {
                 state={{ from: '/topup', selectedPackageId: selectedPackage?.id }}
                 className="topup-login-btn"
               >
-                🔑 Đăng Nhập Ngay
+                🔑 Sign In Now
               </Link>
             ) : (
               <div className="user-bar-actions">
-                <Link to="/payment/history" className="topup-history-link-btn" title="Xem lịch sử giao dịch">
-                  📜 Lịch Sử Nạp
+                <Link to="/payment/history" className="topup-history-link-btn" title="View transaction history">
+                  📜 Top-Up History
                 </Link>
                 <div className="auth-confirmed">
                   <span className="confirmed-dot" />
-                  Đã kết nối
+                  Connected
                 </div>
               </div>
             )}
@@ -361,17 +365,17 @@ export default function TopupPage() {
           {/* Left: Packages Grid */}
           <div className="packages-section">
             <h2 className="section-heading">
-              <span>1</span> Chọn Gói Gems
+              <span>1</span> Select Gem Package
             </h2>
 
             {loading ? (
               <div className="packages-loading">
                 <div className="loading-spinner" />
-                <span>Đang tải danh sách gói nạp...</span>
+                <span>Loading gem packages...</span>
               </div>
             ) : packages.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '48px 16px', color: 'var(--text-muted, #94a3b8)' }}>
-                Hiện tại chưa có gói nạp nào khả dụng. Vui lòng quay lại sau!
+                No top-up packages currently available. Please check back later!
               </div>
             ) : (
               <div className="packages-grid">
@@ -406,7 +410,7 @@ export default function TopupPage() {
                       <div className="pkg-price">{formatVND(pkg.amountVnd ?? pkg.amount_vnd)}</div>
 
                       <div className="pkg-select-indicator">
-                        {isSelected ? '✓ Đã Chọn' : 'Chọn Gói'}
+                        {isSelected ? '✓ Selected' : 'Select Package'}
                       </div>
                     </div>
                   )
@@ -419,19 +423,19 @@ export default function TopupPage() {
           <div className="summary-section">
             <div className="summary-card">
               <h2 className="summary-title">
-                <span>2</span> Chi Tiết Thanh Toán
+                <span>2</span> Payment Details
               </h2>
 
               {selectedPackage ? (
                 <div className="summary-body">
                   <div className="summary-row">
-                    <span className="summary-label">Gói đã chọn:</span>
+                    <span className="summary-label">Selected Package:</span>
                     <span className="summary-val highlight">{selectedPackage.name}</span>
                   </div>
 
                   {isAuthenticated && (
                     <div className="summary-row">
-                      <span className="summary-label">Số Gems hiện có:</span>
+                      <span className="summary-label">Current Gems Balance:</span>
                       <span className="summary-val current-gems-val">
                         💎 {userGems.toLocaleString()} Gems
                       </span>
@@ -439,7 +443,7 @@ export default function TopupPage() {
                   )}
 
                   <div className="summary-row">
-                    <span className="summary-label">Gems nhận được:</span>
+                    <span className="summary-label">Gems Received:</span>
                     <span className="summary-val gems-val">
                       +{(selectedPackage.totalGems ?? selectedPackage.gem_amount ?? selectedPackage.gemAmount ?? 0).toLocaleString()} Gems
                     </span>
@@ -447,7 +451,7 @@ export default function TopupPage() {
 
                   {isAuthenticated && (
                     <div className="summary-row after-topup-row">
-                      <span className="summary-label">Tổng Gems sau nạp:</span>
+                      <span className="summary-label">Total Gems After Top-Up:</span>
                       <span className="summary-val after-topup-val">
                         💎 {(userGems + (selectedPackage.totalGems ?? selectedPackage.gem_amount ?? selectedPackage.gemAmount ?? 0)).toLocaleString()} Gems
                       </span>
@@ -455,16 +459,16 @@ export default function TopupPage() {
                   )}
 
                   <div className="summary-row">
-                    <span className="summary-label">Phương thức:</span>
+                    <span className="summary-label">Payment Method:</span>
                     <span className="summary-val payos-val">
-                      ⚡ Quét Mã VietQR Trực Tiếp
+                      ⚡ Instant VietQR Code Scan
                     </span>
                   </div>
 
                   <div className="summary-divider" />
 
                   <div className="summary-row total-row">
-                    <span className="summary-label">Tổng thanh toán:</span>
+                    <span className="summary-label">Total Payment:</span>
                     <span className="summary-val total-price">
                       {formatVND(selectedPackage.amountVnd)}
                     </span>
@@ -481,12 +485,12 @@ export default function TopupPage() {
                         {submitting ? (
                           <>
                             <span className="loading-spinner-sm" />
-                            <span>Đang tạo mã VietQR...</span>
+                            <span>Creating VietQR payment code...</span>
                           </>
                         ) : (
                           <>
                             <span>⚡</span>
-                            <span>HIỂN THỊ MÃ QR THANH TOÁN</span>
+                            <span>SHOW PAYMENT QR CODE</span>
                           </>
                         )}
                       </button>
@@ -496,17 +500,17 @@ export default function TopupPage() {
                         onClick={handleCheckout}
                       >
                         <span>🔑</span>
-                        <span>ĐĂNG NHẬP ĐỂ THANH TOÁN</span>
+                        <span>SIGN IN TO PAY</span>
                       </button>
                     )}
                   </div>
 
                   <p className="summary-security-note">
-                    🔒 Mã VietQR và thông tin chuyển khoản sẽ hiển thị trực tiếp ngay trên trang này. Bạn chỉ cần mở app Ngân hàng quét mã và Gems sẽ cộng tự động.
+                    🔒 VietQR code and bank transfer details will be displayed directly on this page. Simply scan with your banking or e-wallet app, and Gems will be automatically credited.
                   </p>
                 </div>
               ) : (
-                <p className="no-pkg-selected">Vui lòng chọn 1 gói Gems bên trái</p>
+                <p className="no-pkg-selected">Please select a Gem package on the left</p>
               )}
             </div>
           </div>
@@ -521,7 +525,7 @@ export default function TopupPage() {
             <div className="qr-modal-header">
               <div className="modal-header-left">
                 <span className="qr-badge">VIETQR 24/7</span>
-                <span className="qr-order-id">Đơn #{paymentResult.orderCode}</span>
+                <span className="qr-order-id">Order #{paymentResult.orderCode}</span>
               </div>
               <div className="modal-header-right">
                 <span className={`qr-timer ${countdown < 60 ? 'timer-urgent' : ''}`}>
@@ -531,8 +535,8 @@ export default function TopupPage() {
                   className="qr-close-btn"
                   onClick={handleCancelOrder}
                   disabled={cancellingOrder}
-                  aria-label="Đóng hoặc hủy giao dịch"
-                  title="Đóng / Hủy đơn giao dịch"
+                  aria-label="Close or cancel transaction"
+                  title="Close / Cancel order"
                 >
                   ✕
                 </button>
@@ -543,19 +547,19 @@ export default function TopupPage() {
               /* Success View */
               <div className="qr-success-view">
                 <div className="success-icon-bounce">🎉</div>
-                <h3 className="success-title">Nạp Gems Thành Công!</h3>
+                <h3 className="success-title">Gem Top-Up Successful!</h3>
                 <p className="success-subtitle">
-                  Hệ thống đã ghi nhận thanh toán và cộng <strong>+{paymentResult.gemAmount} Gems</strong> vào tài khoản <strong>{currentUser?.username}</strong>.
+                  Payment successfully received! Credited <strong>+{paymentResult.gemAmount} Gems</strong> to account <strong>{currentUser?.username}</strong>.
                 </p>
                 <div className="success-balance-card">
-                  <span>Số dư Gems mới:</span>
+                  <span>New Gems Balance:</span>
                   <strong>💎 {userGems.toLocaleString()} Gems</strong>
                 </div>
                 <button
                   className="btn-finish"
                   onClick={() => setPaymentResult(null)}
                 >
-                  ✓ Hoàn Tất &amp; Tiếp Tục
+                  ✓ Complete &amp; Continue
                 </button>
               </div>
             ) : (
@@ -588,35 +592,35 @@ export default function TopupPage() {
                     </div>
 
                     <div className="qr-hint">
-                      <span>📱 Mở App Ngân Hàng / Ví để quét mã</span>
+                      <span>📱 Open Banking / E-Wallet App to Scan QR</span>
                     </div>
                   </div>
 
                   <div className="qr-status-live">
                     <span className="status-pulse-dot" />
-                    <span>Đang chờ chuyển khoản tự động...</span>
+                    <span>Waiting for automatic transfer confirmation...</span>
                   </div>
                 </div>
 
                 {/* Right Side: Bank Transfer Info */}
                 <div className="qr-info-column">
-                  <h3 className="info-column-title">Thông Tin Chuyển Khoản Thủ Công</h3>
+                  <h3 className="info-column-title">Manual Transfer Details</h3>
                   <p className="info-column-desc">
-                    Quét mã QR bên cạnh hoặc chuyển khoản theo đúng thông tin dưới đây:
+                    Scan the QR code or transfer using the exact details below:
                   </p>
 
                   <div className="bank-info-table">
                     {/* Ngân hàng */}
                     <div className="bank-info-row">
-                      <span className="info-label">Ngân hàng:</span>
+                      <span className="info-label">Bank:</span>
                       <span className="info-val">
-                        <strong>MBBank (Ngân Hàng Quân Đội)</strong>
+                        <strong>MBBank (Military Commercial Joint Stock Bank)</strong>
                       </span>
                     </div>
 
                     {/* Chủ tài khoản */}
                     <div className="bank-info-row">
-                      <span className="info-label">Chủ tài khoản:</span>
+                      <span className="info-label">Account Name:</span>
                       <span className="info-val font-bold">
                         {paymentResult.accountName || 'CAO THIEN PHUC'}
                       </span>
@@ -624,7 +628,7 @@ export default function TopupPage() {
 
                     {/* Số tài khoản */}
                     <div className="bank-info-row highlight-row">
-                      <span className="info-label">Số tài khoản:</span>
+                      <span className="info-label">Account Number:</span>
                       <div className="info-val-copy">
                         <strong className="account-number-text">
                           {paymentResult.accountNumber || 'VQRQAMCAP8240'}
@@ -633,21 +637,21 @@ export default function TopupPage() {
                           className={`copy-btn ${copiedField === 'acc' ? 'copied' : ''}`}
                           onClick={() => copyToClipboard(paymentResult.accountNumber, 'acc')}
                         >
-                          {copiedField === 'acc' ? '✓ Đã chép' : '📋 Sao chép'}
+                          {copiedField === 'acc' ? '✓ Copied' : '📋 Copy'}
                         </button>
                       </div>
                     </div>
 
                     {/* Số tiền */}
                     <div className="bank-info-row highlight-row">
-                      <span className="info-label">Số tiền:</span>
+                      <span className="info-label">Amount:</span>
                       <div className="info-val-copy">
                         <strong className="amount-text">{formatVND(paymentResult.amount)}</strong>
                         <button
                           className={`copy-btn ${copiedField === 'amount' ? 'copied' : ''}`}
                           onClick={() => copyToClipboard(paymentResult.amount, 'amount')}
                         >
-                          {copiedField === 'amount' ? '✓ Đã chép' : '📋 Sao chép'}
+                          {copiedField === 'amount' ? '✓ Copied' : '📋 Copy'}
                         </button>
                       </div>
                     </div>
@@ -655,8 +659,8 @@ export default function TopupPage() {
                     {/* Nội dung CK */}
                     <div className="bank-info-row highlight-row description-row">
                       <div className="desc-label-wrap">
-                        <span className="info-label">Nội dung CK:</span>
-                        <span className="desc-warning">⚠️ Phải ghi chính xác</span>
+                        <span className="info-label">Transfer Note:</span>
+                        <span className="desc-warning">⚠️ Must match exactly</span>
                       </div>
                       <div className="info-val-copy">
                         <strong className="description-text">
@@ -666,7 +670,7 @@ export default function TopupPage() {
                           className={`copy-btn ${copiedField === 'desc' ? 'copied' : ''}`}
                           onClick={() => copyToClipboard(paymentResult.description, 'desc')}
                         >
-                          {copiedField === 'desc' ? '✓ Đã chép' : '📋 Sao chép'}
+                          {copiedField === 'desc' ? '✓ Copied' : '📋 Copy'}
                         </button>
                       </div>
                     </div>
@@ -679,7 +683,7 @@ export default function TopupPage() {
                       onClick={handleCheckManual}
                       disabled={checkingManual || cancellingOrder}
                     >
-                      {checkingManual ? 'Đang kiểm tra...' : '🔄 Tôi Đã Chuyển Khoản'}
+                      {checkingManual ? 'Checking...' : '🔄 I Have Transferred'}
                     </button>
 
                     <button
@@ -687,7 +691,7 @@ export default function TopupPage() {
                       onClick={handleCancelOrder}
                       disabled={cancellingOrder || checkingManual}
                     >
-                      {cancellingOrder ? 'Đang hủy...' : '✕ Hủy Đơn Nạp'}
+                      {cancellingOrder ? 'Cancelling...' : '✕ Cancel Order'}
                     </button>
 
                     {paymentResult.checkoutUrl && (
@@ -697,7 +701,7 @@ export default function TopupPage() {
                         rel="noreferrer"
                         className="btn-open-payos"
                       >
-                        Mở Cổng PayOS ↗
+                        Open PayOS Gateway ↗
                       </a>
                     )}
                   </div>

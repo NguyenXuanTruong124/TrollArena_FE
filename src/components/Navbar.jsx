@@ -92,14 +92,14 @@ export default function Navbar() {
         {/* Desktop Nav Links */}
         <nav className="ta-nav-links">
           <Link to="/" className={`ta-nav-link ${isActive('/') ? 'active' : ''}`}>
-            Trang Chủ
+            Home
           </Link>
           <Link to="/topup" className={`ta-nav-link ta-nav-link-highlight ${isActive('/topup') ? 'active' : ''}`}>
             <span className="ta-gem-badge">💎</span>
-            Nạp Gems
+            Top-Up Gems
           </Link>
           <a href="/#download" className="ta-nav-link">
-            Tải Game
+            Download Game
           </a>
         </nav>
 
@@ -114,8 +114,8 @@ export default function Navbar() {
                 aria-label="User menu"
               >
                 <span className="ta-user-avatar">👤</span>
-                <span className="ta-user-name">{currentUser.username || 'Game Thủ'}</span>
-                <span className="ta-nav-gems-badge" title="Số Gems hiện có">
+                <span className="ta-user-name">{currentUser.username || 'Player'}</span>
+                <span className="ta-nav-gems-badge" title="Gems Balance">
                   💎 {userGems.toLocaleString()}
                 </span>
                 {currentUser.role === 'admin' && (
@@ -129,7 +129,7 @@ export default function Navbar() {
                   <span className="ta-menu-user-name">{currentUser.username}</span>
                   <span className="ta-menu-user-role">{currentUser.role || 'Player'}</span>
                   <div className="ta-menu-gems-box">
-                    <span>Số dư:</span>
+                    <span>Balance:</span>
                     <strong className="ta-gems-strong">💎 {userGems.toLocaleString()} Gems</strong>
                   </div>
                 </div>
@@ -139,7 +139,7 @@ export default function Navbar() {
                     className="ta-menu-item ta-menu-admin"
                     onClick={() => setUserMenuOpen(false)}
                   >
-                    🛡️ Quản Trị Hệ Thống
+                    🛡️ Admin Dashboard
                   </Link>
                 )}
                 <Link
@@ -147,33 +147,33 @@ export default function Navbar() {
                   className="ta-menu-item"
                   onClick={() => setUserMenuOpen(false)}
                 >
-                  💎 Nạp Thêm Gems
+                  💎 Top-Up Gems
                 </Link>
                 <Link
                   to="/payment/history"
                   className="ta-menu-item"
                   onClick={() => setUserMenuOpen(false)}
                 >
-                  📜 Lịch Sử Giao Dịch
+                  📜 Payment History
                 </Link>
                 <button
                   type="button"
                   onClick={handleLogout}
                   className="ta-menu-item ta-menu-logout"
                 >
-                  🚪 Đăng Xuất
+                  🚪 Logout
                 </button>
               </div>
             </div>
           ) : (
             <Link to="/login" className="ta-btn ta-btn-login">
-              Đăng Nhập
+              Sign In
             </Link>
           )}
 
           <Link to="/topup" className="ta-btn ta-btn-primary">
             <span>💎</span>
-            <span className="ta-btn-text">Nạp Gems Ngay</span>
+            <span className="ta-btn-text">Top-Up Gems Now</span>
           </Link>
 
           {/* Mobile Menu Toggle */}
@@ -191,24 +191,24 @@ export default function Navbar() {
       {mobileMenuOpen && (
         <div className="ta-mobile-menu">
           <Link to="/" onClick={() => setMobileMenuOpen(false)}>
-            Trang Chủ
+            Home
           </Link>
           <Link to="/topup" onClick={() => setMobileMenuOpen(false)}>
-            💎 Gói Nạp Gems
+            💎 Top-Up Gems
           </Link>
           {currentUser && (
             <Link to="/payment/history" onClick={() => setMobileMenuOpen(false)}>
-              📜 Lịch Sử Giao Dịch
+              📜 Payment History
             </Link>
           )}
           <a href="/#download" onClick={() => setMobileMenuOpen(false)}>
-            Tải Game
+            Download Game
           </a>
           {currentUser ? (
             <>
               {currentUser.role === 'admin' && (
                 <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>
-                  🛡️ Quản Trị Admin
+                  🛡️ Admin Dashboard
                 </Link>
               )}
               <button
@@ -216,12 +216,12 @@ export default function Navbar() {
                 onClick={handleLogout}
                 className="ta-mobile-logout"
               >
-                🚪 Đăng Xuất ({currentUser.username})
+                🚪 Logout ({currentUser.username})
               </button>
             </>
           ) : (
             <Link to="/login" onClick={() => setMobileMenuOpen(false)} className="ta-mobile-login">
-              🔑 Đăng Nhập
+              🔑 Sign In
             </Link>
           )}
         </div>

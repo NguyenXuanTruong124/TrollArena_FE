@@ -17,42 +17,42 @@ export default function PaymentSuccessPage() {
             <span className="result-icon">🎉</span>
           </div>
 
-          <span className="result-badge success-badge">THANH TOÁN THÀNH CÔNG</span>
+          <span className="result-badge success-badge">PAYMENT SUCCESSFUL</span>
 
-          <h1 className="result-title">Nạp Gems Thành Công!</h1>
+          <h1 className="result-title">Gem Top-Up Successful!</h1>
 
           <p className="result-desc">
-            Cảm ơn bạn đã ủng hộ TrollArena! Gems đã được cộng tự động vào tài khoản trò chơi của bạn.
+            Thank you for supporting TrollArena! Gems have been automatically credited to your in-game account.
           </p>
 
           <div className="result-details">
             {orderCode && (
               <div className="detail-row">
-                <span className="detail-label">Mã đơn hàng:</span>
+                <span className="detail-label">Order ID:</span>
                 <span className="detail-val highlight">#{orderCode}</span>
               </div>
             )}
             <div className="detail-row">
-              <span className="detail-label">Trạng thái:</span>
-              <span className="detail-val success-text">✓ {status === 'PAID' ? 'Đã Thanh Toán' : status}</span>
+              <span className="detail-label">Status:</span>
+              <span className="detail-val success-text">✓ {status === 'PAID' ? 'Paid' : status}</span>
             </div>
             <div className="detail-row">
-              <span className="detail-label">Thời gian:</span>
-              <span className="detail-val">{new Date().toLocaleString('vi-VN')}</span>
+              <span className="detail-label">Timestamp:</span>
+              <span className="detail-val">{new Date().toLocaleString('en-US')}</span>
             </div>
           </div>
 
           <div className="result-actions">
             <Link to="/topup" className="btn-result btn-secondary">
-              💎 Nạp Thêm Gói Khác
+              💎 Top-Up More Gems
             </Link>
             <Link to="/" className="btn-result btn-primary">
-              🏠 Về Trang Chủ
+              🏠 Back to Home
             </Link>
           </div>
 
           <p className="result-tip">
-            💡 Mẹo: Đăng nhập vào game TrollArena để kiểm tra số dư Gems và mở hòm skin mới nhất!
+            💡 Tip: Log in to TrollArena to check your Gems balance and unlock exclusive skins!
           </p>
         </div>
       </div>
