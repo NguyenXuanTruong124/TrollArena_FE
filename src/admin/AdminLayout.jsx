@@ -4,8 +4,7 @@ import authService from '@/services/authService'
 import {
   House, Users, Tag, Package, CurrencyDollar, Coins,
   GameController, Desktop, AppWindow, MapTrifold,
-  Bell, MagnifyingGlass, List, X, SignOut,
-  ChartLine, ShieldCheck, ArrowClockwise
+  List, X, SignOut, ShieldCheck
 } from '@phosphor-icons/react'
 import { ToastProvider } from '@/context/ToastContext'
 import './admin.css'
@@ -51,7 +50,7 @@ function isActive(pathname, to, exact) {
 }
 
 /* ── Sidebar component ───────────────────────────────────── */
-function Sidebar({ collapsed, mobileOpen, onClose }) {
+function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
   const location = useLocation()
   const navigate = useNavigate()
   const currentUser = authService.getCurrentUser()
@@ -85,16 +84,27 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
       )}
 
       <aside className={sidebarClass} aria-label="Admin navigation">
-        {/* Logo */}
-        <NavLink to="/admin" className="sidebar-logo" onClick={onClose}>
-          <div className="sidebar-logo-icon" aria-hidden="true">
-            <ShieldCheck size={20} weight="fill" />
-          </div>
-          <div className="sidebar-logo-text">
-            <span className="brand">TrollArena</span>
-            <span className="subtitle">Admin Panel</span>
-          </div>
-        </NavLink>
+        {/* Sidebar Header: Logo + Toggle button */}
+        <div className="sidebar-header-box">
+          <NavLink to="/admin" className="sidebar-logo" onClick={onClose}>
+            <div className="sidebar-logo-icon" aria-hidden="true">
+              <ShieldCheck size={20} weight="fill" />
+            </div>
+            <div className="sidebar-logo-text">
+              <span className="brand">TrollArena</span>
+              <span className="subtitle">Admin Panel</span>
+            </div>
+          </NavLink>
+          <button
+            type="button"
+            className="sidebar-toggle-btn"
+            onClick={onToggle}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {mobileOpen ? <X size={18} /> : <List size={18} />}
+          </button>
+        </div>
 
         {/* Nav */}
         <nav className="sidebar-nav">
@@ -214,64 +224,29 @@ export default function AdminLayout() {
   return (
     <ToastProvider>
       <div className="admin-root">
+        {/* Mobile floating toggle button */}
+        {!mobileOpen && (
+          <button
+            type="button"
+            className="admin-mobile-toggle-btn"
+            onClick={handleToggle}
+            aria-label="Open menu"
+          >
+            <List size={20} />
+          </button>
+        )}
+
         <div className="admin-layout">
           {/* Sidebar */}
           <Sidebar
             collapsed={collapsed}
             mobileOpen={mobileOpen}
             onClose={() => setMobileOpen(false)}
+            onToggle={handleToggle}
           />
 
           {/* Main */}
           <div className={mainClass}>
-            {/* Header */}
-            <header className="admin-header">
-              <button
-                className="header-toggle-btn"
-                onClick={handleToggle}
-                aria-label={mobileOpen ? 'Close menu' : collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-                aria-expanded={mobileOpen || !collapsed}
-              >
-                {mobileOpen ? <X size={17} /> : <List size={17} />}
-              </button>
-
-              <div className="header-search">
-                <MagnifyingGlass className="header-search-icon" size={15} aria-hidden="true" />
-                <input
-                  className="header-search-input"
-                  type="search"
-                  placeholder="Search..."
-                  aria-label="Search admin"
-                />
-              </div>
-
-              <div className="header-actions">
-                <button className="header-action-btn" aria-label="Notifications">
-                  <Bell size={18} />
-                  <span className="notif-dot" aria-hidden="true" />
-                </button>
-                <button className="header-action-btn" aria-label="Analytics">
-                  <ChartLine size={18} />
-                </button>
-
-                <div className="header-divider" aria-hidden="true" />
-
-                <div
-                  className="header-user"
-                  role="button"
-                  tabIndex={0}
-                  aria-label="Account menu"
-                  onKeyDown={e => e.key === 'Enter' && e.currentTarget.click()}
-                >
-                  <div className="header-avatar" aria-hidden="true">A</div>
-                  <div className="header-user-info">
-                    <span className="header-user-name">Admin</span>
-                    <span className="header-user-role">Super Admin</span>
-                  </div>
-                </div>
-              </div>
-            </header>
-
             {/* Page content — Outlet renders sub-pages */}
             <main className="admin-content" id="main-content">
               <Outlet />

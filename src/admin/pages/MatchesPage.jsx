@@ -1,10 +1,19 @@
-import { useState, useEffect, useCallback } from 'react'
-import { MagnifyingGlass, Eye, X, ArrowClockwise, WarningCircle } from '@phosphor-icons/react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import {
+  MagnifyingGlass,
+  Eye,
+  X,
+  ArrowClockwise,
+  WarningCircle,
+  CaretDown,
+  CaretUp,
+  SortDescending,
+  SortAscending,
+} from '@phosphor-icons/react'
 import { matchService } from '@/services'
 import './MatchesPage.css'
 
 const PAGE_SIZE = 10
-
 
 function StatusBadge({ status }) {
   const s = status?.toLowerCase()
@@ -26,6 +35,7 @@ export default function MatchesPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
+  const [sortOrder, setSortOrder] = useState('desc') // 'desc' (Newest first) | 'asc' (Oldest first)
   const [page, setPage] = useState(1)
   const [matches, setMatches] = useState([])
   const [total, setTotal] = useState(0)
@@ -33,6 +43,7 @@ export default function MatchesPage() {
   const [loading, setLoading] = useState(false)
   const [selected, setSelected] = useState(null)
   const [errorMsg, setErrorMsg] = useState(null)
+  const isMouseDownOnBackdrop = useRef(false)
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -51,6 +62,7 @@ export default function MatchesPage() {
         limit: PAGE_SIZE,
         search: debouncedSearch,
         status: statusFilter !== 'all' ? statusFilter : undefined,
+        order: sortOrder,
       })
 
       if (res && res.data) {
@@ -69,7 +81,7 @@ export default function MatchesPage() {
     } finally {
       setLoading(false)
     }
-  }, [page, debouncedSearch, statusFilter])
+  }, [page, debouncedSearch, statusFilter, sortOrder])
 
   useEffect(() => {
     fetchMatches()
@@ -91,6 +103,44 @@ export default function MatchesPage() {
     const m = Math.floor(diff / 60)
     const s = diff % 60
     return `${m}:${String(s).padStart(2, '0')}`
+  }
+
+  // Định dạng ngày giờ chi tiết & thời gian tương đối
+  const formatDateTime = (dateStr) => {
+    if (!dateStr) return { date: '—', time: '—', relative: '' }
+    const d = new Date(dateStr)
+    if (isNaN(d.getTime())) return { date: '—', time: '—', relative: '' }
+
+    const dateFormatted = d.toLocaleDateString('en-GB', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    })
+
+    const timeFormatted = d.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+
+    const diffMs = Date.now() - d.getTime()
+    const diffMin = Math.floor(diffMs / 60000)
+    const diffHours = Math.floor(diffMin / 60)
+    const diffDays = Math.floor(diffHours / 24)
+
+    let relative = ''
+    if (diffMin < 1) relative = 'Just now'
+    else if (diffMin < 60) relative = `${diffMin}m ago`
+    else if (diffHours < 24) relative = `${diffHours}h ago`
+    else if (diffDays === 1) relative = 'Yesterday'
+    else if (diffDays < 7) relative = `${diffDays}d ago`
+
+    return { date: dateFormatted, time: timeFormatted, relative }
+  }
+
+  const toggleSortOrder = () => {
+    setSortOrder((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+    setPage(1)
   }
 
   return (
@@ -130,7 +180,26 @@ export default function MatchesPage() {
               />
             </div>
           </div>
-          <div className="table-toolbar-right">
+          <div className="table-toolbar-right" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="sort-toggle-btn"
+              onClick={toggleSortOrder}
+              title={`Current order: ${sortOrder === 'desc' ? 'Newest first' : 'Oldest first'}. Click to toggle.`}
+            >
+              {sortOrder === 'desc' ? (
+                <>
+                  <SortDescending size={16} />
+                  <span>Newest First</span>
+                </>
+              ) : (
+                <>
+                  <SortAscending size={16} />
+                  <span>Oldest First</span>
+                </>
+              )}
+            </button>
+
             <div className="tabs">
               {[
                 ['all', 'All'],
@@ -164,7 +233,20 @@ export default function MatchesPage() {
                 <th>Duration</th>
                 <th>Winner</th>
                 <th>Status</th>
-                <th>Start Time</th>
+                <th
+                  className="sortable-th"
+                  onClick={toggleSortOrder}
+                  title="Click to sort by Start Time"
+                >
+                  <div className="sortable-th-content">
+                    <span>Start Time</span>
+                    {sortOrder === 'desc' ? (
+                      <CaretDown size={14} weight="bold" />
+                    ) : (
+                      <CaretUp size={14} weight="bold" />
+                    )}
+                  </div>
+                </th>
                 <th></th>
               </tr>
             </thead>
@@ -231,8 +313,19 @@ export default function MatchesPage() {
                         <td>
                           <StatusBadge status={m.status} />
                         </td>
-                        <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)' }}>
-                          {m.start_time ? new Date(m.start_time).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : '—'}
+                        <td>
+                          {(() => {
+                            const { date, time, relative } = formatDateTime(m.start_time)
+                            return (
+                              <div className="match-time-cell">
+                                <div className="match-time-primary">{date}</div>
+                                <div className="match-time-secondary">
+                                  <span className="match-time-clock">{time}</span>
+                                  {relative && <span className="match-time-relative">{relative}</span>}
+                                </div>
+                              </div>
+                            )
+                          })()}
                         </td>
                         <td>
                           <button
@@ -286,8 +379,19 @@ export default function MatchesPage() {
 
       {/* Match Detail Modal */}
       {selected && (
-        <div className="modal-overlay" onClick={() => setSelected(null)}>
-          <div className="modal" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div
+          className="modal-overlay"
+          onMouseDown={(e) => {
+            isMouseDownOnBackdrop.current = (e.target === e.currentTarget)
+          }}
+          onMouseUp={(e) => {
+            if (isMouseDownOnBackdrop.current && e.target === e.currentTarget) {
+              setSelected(null)
+            }
+            isMouseDownOnBackdrop.current = false
+          }}
+        >
+          <div className="modal" style={{ maxWidth: 580 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="modal-header">
               <h2 className="modal-title">Match Details: {selected.id.slice(0, 13)}...</h2>
               <button className="modal-close" onClick={() => setSelected(null)} aria-label="Close">
@@ -314,6 +418,23 @@ export default function MatchesPage() {
                   <div className="match-detail-label">Status</div>
                   <div className="match-detail-val">
                     <StatusBadge status={selected.status} />
+                  </div>
+                </div>
+                <div className="match-detail-item">
+                  <div className="match-detail-label">Start Time</div>
+                  <div className="match-detail-val" style={{ fontSize: 13, fontFamily: 'var(--mono)' }}>
+                    {selected.start_time ? new Date(selected.start_time).toLocaleString('en-GB') : '—'}
+                  </div>
+                </div>
+                <div className="match-detail-item">
+                  <div className="match-detail-label">End Time / Duration</div>
+                  <div className="match-detail-val" style={{ fontSize: 13, fontFamily: 'var(--mono)' }}>
+                    {selected.end_time ? new Date(selected.end_time).toLocaleString('en-GB') : '—'}
+                    {calcDuration(selected.start_time, selected.end_time) && (
+                      <span style={{ marginLeft: 6, color: 'var(--primary)', fontWeight: 700 }}>
+                        ({calcDuration(selected.start_time, selected.end_time)})
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>

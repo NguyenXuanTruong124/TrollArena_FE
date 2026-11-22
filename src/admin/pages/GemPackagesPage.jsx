@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Plus,
   PencilSimple,
@@ -15,8 +15,27 @@ import { useToastContext } from '@/context/ToastContext'
 import './GemPackagesPage.css'
 
 function Modal({ title, onClose, children, footer }) {
+  const isMouseDownOnBackdrop = useRef(false)
+
+  const handleMouseDown = (e) => {
+    isMouseDownOnBackdrop.current = (e.target === e.currentTarget)
+  }
+
+  const handleMouseUp = (e) => {
+    // Only close if BOTH mousedown AND mouseup occurred directly on the backdrop overlay
+    // Prevents accidental modal close when dragging mouse to select text or pasting from clipboard
+    if (isMouseDownOnBackdrop.current && e.target === e.currentTarget) {
+      onClose()
+    }
+    isMouseDownOnBackdrop.current = false
+  }
+
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div
+      className="modal-overlay"
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+    >
       <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="modal-header">
           <h2 className="modal-title">{title}</h2>
@@ -360,7 +379,7 @@ export default function GemPackagesPage() {
                   value={form.amount_vnd}
                   onChange={(e) => setForm({ ...form, amount_vnd: e.target.value })}
                 />
-                <span className="field-hint">{formatVND(form.amount_vnd)}</span>
+                <span className="field-hint hint-vnd">{formatVND(form.amount_vnd)}</span>
               </div>
 
               <div className="form-group">
@@ -373,7 +392,7 @@ export default function GemPackagesPage() {
                   value={form.gem_amount}
                   onChange={(e) => setForm({ ...form, gem_amount: e.target.value })}
                 />
-                <span className="field-hint">
+                <span className="field-hint hint-gem">
                   💎 {Number(form.gem_amount || 0).toLocaleString()} Gems
                 </span>
               </div>
