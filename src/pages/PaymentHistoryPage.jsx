@@ -23,7 +23,7 @@ export default function PaymentHistoryPage() {
   const isAuthenticated = authService.isAuthenticated()
 
   const handleCancelOrder = async (orderCode) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${orderCode} không?`)) {
+    if (!window.confirm(`Are you sure you want to cancel order #${orderCode}?`)) {
       return
     }
 
@@ -31,8 +31,8 @@ export default function PaymentHistoryPage() {
       setCancellingCode(orderCode)
       setError('')
       const res = await paymentService.cancelPayment(orderCode)
-      setCancelSuccessMsg(res?.message || 'Hủy đơn nạp tiền thành công!')
-      // Cập nhật trạng thái trực tiếp trong danh sách giao dịch
+      setCancelSuccessMsg(res?.message || 'Top-up order cancelled successfully!')
+      // Update status directly in transaction list
       setHistory((prev) =>
         prev.map((item) =>
           item.orderCode === orderCode || item.transactionId === orderCode
@@ -46,7 +46,7 @@ export default function PaymentHistoryPage() {
       const msg =
         err.response?.data?.message ||
         err.response?.data?.error ||
-        'Không thể hủy đơn nạp. Vui lòng thử lại.'
+        'Unable to cancel order. Please try again.'
       setError(msg)
     } finally {
       setCancellingCode(null)
@@ -76,7 +76,7 @@ export default function PaymentHistoryPage() {
         err.response?.data?.message ||
         err.response?.data?.error ||
         err.message ||
-        'Không thể tải lịch sử giao dịch. Vui lòng thử lại.'
+        'Failed to load transaction history. Please try again.'
       setError(msg)
     } finally {
       setLoading(false)
@@ -135,18 +135,18 @@ export default function PaymentHistoryPage() {
         <div className="history-header">
           <div className="history-pill">
             <span className="pill-icon">📜</span>
-            <span>LỊCH SỬ NẠP GEMS</span>
+            <span>TOP-UP HISTORY</span>
           </div>
           <div className="history-header-row">
             <div>
-              <h1 className="history-title">Lịch Sử Giao Dịch Của Tôi</h1>
+              <h1 className="history-title">My Transaction History</h1>
               <p className="history-subtitle">
-                Xem lại danh sách tất cả các đơn nạp tiền, mã VietQR và trạng thái cộng Gems vào tài khoản.
+                Review all top-up orders, VietQR codes, and Gems credit statuses for your account.
               </p>
             </div>
             <Link to="/topup" className="btn-topup-more">
               <span>💎</span>
-              <span>Nạp Thêm Gems</span>
+              <span>Top-Up More Gems</span>
             </Link>
           </div>
         </div>
@@ -155,16 +155,16 @@ export default function PaymentHistoryPage() {
         {!isAuthenticated ? (
           <div className="history-guest-card">
             <div className="guest-icon">🔒</div>
-            <h3 className="guest-title">Vui Lòng Đăng Nhập</h3>
+            <h3 className="guest-title">Please Sign In</h3>
             <p className="guest-desc">
-              Bạn cần đăng nhập tài khoản TrollArena để xem lịch sử nạp tiền và trạng thái giao dịch.
+              You need to sign in to your TrollArena account to view your top-up history and order status.
             </p>
             <Link
               to="/login"
               state={{ from: '/payment/history' }}
               className="btn-guest-login"
             >
-              🔑 Đăng Nhập Ngay
+              🔑 Sign In Now
             </Link>
           </div>
         ) : (
@@ -174,15 +174,15 @@ export default function PaymentHistoryPage() {
               <div className="stat-box">
                 <div className="stat-box-icon">📦</div>
                 <div className="stat-box-info">
-                  <div className="stat-box-label">Tổng Số Đơn</div>
-                  <div className="stat-box-val">{total} giao dịch</div>
+                  <div className="stat-box-label">Total Orders</div>
+                  <div className="stat-box-val">{total} orders</div>
                 </div>
               </div>
 
               <div className="stat-box">
                 <div className="stat-box-icon">💵</div>
                 <div className="stat-box-info">
-                  <div className="stat-box-label">Tổng Tiền Đã Nạp</div>
+                  <div className="stat-box-label">Total Amount Spent</div>
                   <div className="stat-box-val val-green">{formatVND(totalCompletedAmount)}</div>
                 </div>
               </div>
@@ -190,7 +190,7 @@ export default function PaymentHistoryPage() {
               <div className="stat-box">
                 <div className="stat-box-icon">💎</div>
                 <div className="stat-box-info">
-                  <div className="stat-box-label">Gems Đã Nhận</div>
+                  <div className="stat-box-label">Gems Received</div>
                   <div className="stat-box-val val-cyan">+{totalCompletedGems.toLocaleString()} Gems</div>
                 </div>
               </div>
@@ -203,25 +203,25 @@ export default function PaymentHistoryPage() {
                   className={`filter-btn ${statusFilter === 'all' ? 'active' : ''}`}
                   onClick={() => setStatusFilter('all')}
                 >
-                  Tất Cả ({history.length})
+                  All ({history.length})
                 </button>
                 <button
                   className={`filter-btn ${statusFilter === 'completed' ? 'active' : ''}`}
                   onClick={() => setStatusFilter('completed')}
                 >
-                  ✓ Thành Công ({history.filter((i) => i.status?.toLowerCase() === 'completed').length})
+                  ✓ Success ({history.filter((i) => i.status?.toLowerCase() === 'completed').length})
                 </button>
                 <button
                   className={`filter-btn ${statusFilter === 'cancelled' ? 'active' : ''}`}
                   onClick={() => setStatusFilter('cancelled')}
                 >
-                  ✕ Đã Hủy ({history.filter((i) => i.status?.toLowerCase() === 'cancelled').length})
+                  ✕ Cancelled ({history.filter((i) => i.status?.toLowerCase() === 'cancelled').length})
                 </button>
                 <button
                   className={`filter-btn ${statusFilter === 'pending' ? 'active' : ''}`}
                   onClick={() => setStatusFilter('pending')}
                 >
-                  ⏳ Đang Chờ ({history.filter((i) => i.status?.toLowerCase() === 'pending').length})
+                  ⏳ Pending ({history.filter((i) => i.status?.toLowerCase() === 'pending').length})
                 </button>
               </div>
 
@@ -229,9 +229,9 @@ export default function PaymentHistoryPage() {
                 className="btn-refresh"
                 onClick={() => loadHistory(page)}
                 disabled={loading}
-                title="Làm mới dữ liệu"
+                title="Refresh data"
               >
-                🔄 Làm mới
+                🔄 Refresh
               </button>
             </div>
 
@@ -254,19 +254,19 @@ export default function PaymentHistoryPage() {
               {loading ? (
                 <div className="history-loading">
                   <div className="loading-spinner" />
-                  <span>Đang tải lịch sử giao dịch...</span>
+                  <span>Loading transaction history...</span>
                 </div>
               ) : filteredHistory.length === 0 ? (
                 <div className="history-empty">
                   <div className="empty-icon">📭</div>
-                  <h3 className="empty-title">Không Tìm Thấy Giao Dịch</h3>
+                  <h3 className="empty-title">No Transactions Found</h3>
                   <p className="empty-desc">
                     {statusFilter === 'all'
-                      ? 'Bạn chưa có giao dịch nạp tiền nào. Hãy nạp Gems ngay để trang bị skin độc quyền!'
-                      : `Không có giao dịch nào ở trạng thái "${statusFilter}".`}
+                      ? 'You have not made any top-up transactions yet. Top up now to unlock exclusive skins!'
+                      : `No transactions found with status "${statusFilter}".`}
                   </p>
                   <Link to="/topup" className="btn-empty-topup">
-                    💎 Nạp Gems Ngay
+                    💎 Top-Up Gems Now
                   </Link>
                 </div>
               ) : (
@@ -274,11 +274,11 @@ export default function PaymentHistoryPage() {
                   <table className="history-table">
                     <thead>
                       <tr>
-                        <th>MÃ ĐƠN HÀNG</th>
-                        <th>GÓI NHẬN</th>
-                        <th>SỐ TIỀN</th>
-                        <th>TRẠNG THÁI</th>
-                        <th>THỜI GIAN</th>
+                        <th>ORDER ID</th>
+                        <th>PACKAGE</th>
+                        <th>AMOUNT</th>
+                        <th>STATUS</th>
+                        <th>TIMESTAMP</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -297,7 +297,7 @@ export default function PaymentHistoryPage() {
                                 <button
                                   className={`copy-code-btn ${copiedId === item.orderCode ? 'copied' : ''}`}
                                   onClick={() => copyToClipboard(item.orderCode, item.orderCode)}
-                                  title="Sao chép mã đơn"
+                                  title="Copy order ID"
                                 >
                                   {copiedId === item.orderCode ? '✓' : '📋'}
                                 </button>
@@ -321,26 +321,26 @@ export default function PaymentHistoryPage() {
                             <td>
                               {isCompleted && (
                                 <span className="status-badge status-completed">
-                                  <span className="dot" /> Thành công
+                                  <span className="dot" /> Success
                                 </span>
                               )}
                               {isCancelled && (
                                 <span className="status-badge status-cancelled">
-                                  <span className="dot" /> Đã hủy
+                                  <span className="dot" /> Cancelled
                                 </span>
                               )}
                               {isPending && (
                                 <div className="status-pending-cell">
                                   <span className="status-badge status-pending">
-                                    <span className="dot" /> Đang chờ
+                                    <span className="dot" /> Pending
                                   </span>
                                   <button
                                     className="btn-cancel-pending"
                                     onClick={() => handleCancelOrder(item.orderCode || item.transactionId)}
                                     disabled={isCancellingThis}
-                                    title="Hủy đơn giao dịch này"
+                                    title="Cancel this order"
                                   >
-                                    {isCancellingThis ? 'Đang hủy...' : '✕ Hủy đơn'}
+                                    {isCancellingThis ? 'Cancelling...' : '✕ Cancel order'}
                                   </button>
                                 </div>
                               )}
@@ -371,17 +371,17 @@ export default function PaymentHistoryPage() {
                     onClick={() => loadHistory(page - 1)}
                     disabled={page <= 1 || loading}
                   >
-                    ← Trang trước
+                    ← Previous
                   </button>
                   <span className="page-indicator">
-                    Trang <strong>{page}</strong> / {totalPages}
+                    Page <strong>{page}</strong> of {totalPages}
                   </span>
                   <button
                     className="page-btn"
                     onClick={() => loadHistory(page + 1)}
                     disabled={page >= totalPages || loading}
                   >
-                    Trang sau →
+                    Next →
                   </button>
                 </div>
               )}

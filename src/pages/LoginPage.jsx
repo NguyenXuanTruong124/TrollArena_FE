@@ -31,7 +31,7 @@ export default function LoginPage() {
   async function handleSubmit(e) {
     e.preventDefault()
     if (!form.username.trim() || !form.password.trim()) {
-      setError('Vui lòng nhập đầy đủ tài khoản và mật khẩu.')
+      setError('Please enter both username and password.')
       triggerShake()
       return
     }
@@ -45,18 +45,18 @@ export default function LoginPage() {
       })
 
       const user = res?.user
-      // Chỉ chặn nếu cố tình truy cập vào trang Admin mà tài khoản không phải admin
+      // Only block if attempting to access admin without admin role
       if (from && from.startsWith('/admin') && user && user.role !== 'admin') {
         await authService.logout()
-        setError('Tài khoản này không có quyền truy cập trang quản trị.')
+        setError('This account does not have permission to access the admin portal.')
         triggerShake()
         return
       }
 
-      // Phát event đồng bộ đăng nhập cho toàn bộ ứng dụng
+      // Sync auth event across app
       window.dispatchEvent(new Event('auth-change'))
 
-      // Điều hướng: Nếu có trang trước đó thì đến trang đó, nếu không: admin -> /admin, user -> /topup
+      // Navigate: If prior page exists navigate there; else admin -> /admin, user -> /topup
       const targetDestination = from || (user?.role === 'admin' ? '/admin' : '/topup')
       navigate(targetDestination, { replace: true })
     } catch (err) {
@@ -64,7 +64,7 @@ export default function LoginPage() {
         err.response?.data?.message ||
         err.response?.data?.error ||
         err.message ||
-        'Đăng nhập thất bại. Vui lòng kiểm tra lại.'
+        'Login failed. Please check your credentials.'
       setError(msg)
       triggerShake()
     } finally {
@@ -96,7 +96,7 @@ export default function LoginPage() {
           </div>
           <h1 className="login-title">TrollArena</h1>
           <p className="login-subtitle">
-            {from && from.startsWith('/admin') ? 'Admin Portal' : 'Cổng Đăng Nhập & Nạp Gems'}
+            {from && from.startsWith('/admin') ? 'Admin Portal' : 'Account Sign In & Gems Management'}
           </p>
         </div>
 
@@ -104,7 +104,7 @@ export default function LoginPage() {
         <form className="login-form" onSubmit={handleSubmit} noValidate>
           <div className="login-field">
             <label className="login-label" htmlFor="username">
-              Tài khoản
+              Username
             </label>
             <div className="login-input-wrap">
               <span className="login-input-icon">👤</span>
@@ -113,7 +113,7 @@ export default function LoginPage() {
                 name="username"
                 type="text"
                 className="login-input"
-                placeholder="Nhập username..."
+                placeholder="Enter username..."
                 value={form.username}
                 onChange={handleChange}
                 autoComplete="username"
@@ -125,7 +125,7 @@ export default function LoginPage() {
 
           <div className="login-field">
             <label className="login-label" htmlFor="password">
-              Mật khẩu
+              Password
             </label>
             <div className="login-input-wrap">
               <span className="login-input-icon">🔒</span>
@@ -134,7 +134,7 @@ export default function LoginPage() {
                 name="password"
                 type={showPassword ? 'text' : 'password'}
                 className="login-input"
-                placeholder="Nhập mật khẩu..."
+                placeholder="Enter password..."
                 value={form.password}
                 onChange={handleChange}
                 autoComplete="current-password"
@@ -145,7 +145,7 @@ export default function LoginPage() {
                 className="login-eye-btn"
                 onClick={() => setShowPassword((v) => !v)}
                 tabIndex={-1}
-                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? '🙈' : '👁️'}
               </button>
@@ -167,12 +167,12 @@ export default function LoginPage() {
             {loading ? (
               <>
                 <span className="login-spinner" />
-                Đang đăng nhập...
+                Signing in...
               </>
             ) : (
               <>
                 <span>🚀</span>
-                Đăng nhập
+                Sign In
               </>
             )}
           </button>
@@ -180,16 +180,16 @@ export default function LoginPage() {
 
         <div className="login-quick-links" style={{ display: 'flex', justifyContent: 'center', gap: '16px', marginTop: '16px', fontSize: '13px' }}>
           <Link to="/" style={{ color: '#a855f7', textDecoration: 'none', fontWeight: '500' }}>
-            🏠 Về Trang Chủ
+            🏠 Home
           </Link>
           <span style={{ color: 'rgba(255,255,255,0.2)' }}>|</span>
           <Link to="/topup" style={{ color: '#06b6d4', textDecoration: 'none', fontWeight: '500' }}>
-            💎 Gói Nạp Gems
+            💎 Top-Up Gems
           </Link>
         </div>
 
         <p className="login-footer">
-          TrollArena &copy; 2026 — Đấu Trường Lầy Lội Nhất Vũ Trụ
+          TrollArena &copy; 2026 — Christmas Lost Gifts
         </p>
       </div>
     </div>

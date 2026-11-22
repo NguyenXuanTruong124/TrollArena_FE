@@ -16,38 +16,38 @@ export default function PaymentCancelPage() {
             <span className="result-icon">⚠️</span>
           </div>
 
-          <span className="result-badge cancel-badge">GIAO DỊCH BỊ HỦY</span>
+          <span className="result-badge cancel-badge">TRANSACTION CANCELLED</span>
 
-          <h1 className="result-title">Thanh Toán Chưa Hoàn Tất</h1>
+          <h1 className="result-title">Payment Incomplete</h1>
 
           <p className="result-desc">
-            Giao dịch thanh toán nạp Gems đã bị hủy hoặc hết thời gian chờ. Tài khoản của bạn chưa bị trừ tiền.
+            The top-up transaction was cancelled or timed out. No funds have been deducted from your account.
           </p>
 
           {orderCode && (
             <div className="result-details">
               <div className="detail-row">
-                <span className="detail-label">Mã đơn hàng:</span>
+                <span className="detail-label">Order ID:</span>
                 <span className="detail-val">#{orderCode}</span>
               </div>
               <div className="detail-row">
-                <span className="detail-label">Trạng thái:</span>
-                <span className="detail-val cancel-text">Đã Hủy (Cancelled)</span>
+                <span className="detail-label">Status:</span>
+                <span className="detail-val cancel-text">Cancelled</span>
               </div>
             </div>
           )}
 
           <div className="result-actions">
             <Link to="/topup" className="btn-result btn-primary">
-              🔄 Thử Lại Giao Dịch
+              🔄 Retry Transaction
             </Link>
             <Link to="/" className="btn-result btn-secondary">
-              🏠 Về Trang Chủ
+              🏠 Back to Home
             </Link>
           </div>
 
           <p className="result-tip">
-            Cần hỗ trợ thanh toán? Vui lòng liên hệ đội ngũ TrollArena qua kênh Discord cộng đồng.
+            Need payment support? Please reach out to the TrollArena team on our community Discord.
           </p>
         </div>
       </div>
