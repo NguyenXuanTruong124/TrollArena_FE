@@ -12,14 +12,14 @@ const PAGE_SIZE = 10
 function StatusBadge({ status }) {
   const s = status?.toLowerCase()
   const cfg = {
-    completed: { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
-    paid:      { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
-    success:   { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
-    pending:   { cls: 'badge-warning', dot: 'var(--warning)', label: 'Chờ xử lý' },
-    failed:    { cls: 'badge-error',   dot: 'var(--error)',   label: 'Thất bại' },
-    cancelled: { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Đã hủy' },
-    canceled:  { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Đã hủy' },
-  }[s] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status === 'cancelled' || status === 'canceled' ? 'Đã hủy' : (status || 'Khác') }
+    completed: { cls: 'badge-success', dot: 'var(--success)', label: 'Success' },
+    paid:      { cls: 'badge-success', dot: 'var(--success)', label: 'Success' },
+    success:   { cls: 'badge-success', dot: 'var(--success)', label: 'Success' },
+    pending:   { cls: 'badge-warning', dot: 'var(--warning)', label: 'Pending' },
+    failed:    { cls: 'badge-error',   dot: 'var(--error)',   label: 'Failed' },
+    cancelled: { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Cancelled' },
+    canceled:  { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Cancelled' },
+  }[s] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status === 'cancelled' || status === 'canceled' ? 'Cancelled' : (status || 'Other') }
 
   return (
     <span className={`badge ${cfg.cls}`}>
@@ -69,11 +69,11 @@ export default function TransactionsPage() {
         throw new Error('Invalid format')
       }
     } catch (err) {
-      console.error('Lỗi khi tải giao dịch:', err.message)
+      console.error('Error loading transactions:', err.message)
       setPayments([])
       setTotal(0)
       setTotalPages(1)
-      setErrorMsg(err.response?.data?.message || err.message || 'Không thể kết nối tới máy chủ.')
+      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
     } finally {
       setLoading(false)
     }
@@ -89,12 +89,12 @@ export default function TransactionsPage() {
     <>
       <div className="page-header">
         <div className="page-title-group">
-          <h1 className="page-title">Lịch sử giao dịch</h1>
-          <p className="page-subtitle">Theo dõi các giao dịch nạp tiền, mua Gems qua cổng thanh toán.</p>
+          <h1 className="page-title">Transaction History</h1>
+          <p className="page-subtitle">Track top-up transactions and Gems purchases via payment gateway.</p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-secondary" onClick={fetchPayments} disabled={loading} title="Làm mới">
-            <ArrowClockwise size={16} className={loading ? 'spin' : ''} /> Làm mới
+          <button className="btn btn-secondary" onClick={fetchPayments} disabled={loading} title="Refresh">
+            <ArrowClockwise size={16} className={loading ? 'spin' : ''} /> Refresh
           </button>
         </div>
       </div>
@@ -109,27 +109,27 @@ export default function TransactionsPage() {
       <div className="table-container">
         <div className="table-toolbar">
           <div className="table-toolbar-left">
-            <span className="table-title">Giao dịch nạp tiền</span>
+            <span className="table-title">Top-Up Transactions</span>
             <span className="table-count">{total}</span>
             <div className="search-box">
               <MagnifyingGlass className="search-box-icon" size={14} />
               <input
                 type="search"
-                placeholder="Mã GD, người dùng..."
+                placeholder="Txn ID, user..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                aria-label="Tìm giao dịch"
+                aria-label="Search transactions"
               />
             </div>
           </div>
           <div className="table-toolbar-right">
             <div className="tabs">
               {[
-                ['all', 'Tất cả'],
-                ['completed', 'Thành công'],
-                ['pending', 'Chờ xử lý'],
-                ['failed', 'Thất bại'],
-                ['cancelled', 'Đã hủy'],
+                ['all', 'All'],
+                ['completed', 'Success'],
+                ['pending', 'Pending'],
+                ['failed', 'Failed'],
+                ['cancelled', 'Cancelled'],
               ].map(([v, l]) => (
                 <button
                   key={v}
@@ -150,12 +150,12 @@ export default function TransactionsPage() {
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Mã GD Cổng</th>
-                <th>Người nạp</th>
-                <th>Số tiền</th>
-                <th>Quy đổi Gems</th>
-                <th>Trạng thái</th>
-                <th>Thời gian</th>
+                <th>Gateway Txn ID</th>
+                <th>User</th>
+                <th>Amount</th>
+                <th>Gems Credited</th>
+                <th>Status</th>
+                <th>Timestamp</th>
                 <th></th>
               </tr>
             </thead>
@@ -164,13 +164,13 @@ export default function TransactionsPage() {
                 <tr>
                   <td colSpan={7} style={{ textAlign: 'center', height: 520, color: 'var(--text-muted)' }}>
                     <ArrowClockwise size={20} className="spin" style={{ marginRight: 8, verticalAlign: 'middle' }} />
-                    Đang tải danh sách giao dịch...
+                    Loading transactions...
                   </td>
                 </tr>
               ) : payments.length === 0 ? (
                 <tr>
                   <td colSpan={7} style={{ textAlign: 'center', height: 520, color: 'var(--text-dim)' }}>
-                    Không tìm thấy giao dịch nào
+                    No transactions found
                   </td>
                 </tr>
               ) : (
@@ -194,13 +194,13 @@ export default function TransactionsPage() {
                         <StatusBadge status={t.status} />
                       </td>
                       <td style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
-                        {t.created_at ? new Date(t.created_at).toLocaleString('vi-VN') : '—'}
+                        {t.created_at ? new Date(t.created_at).toLocaleString('en-US') : '—'}
                       </td>
                       <td>
                         <button
                           className="btn btn-ghost btn-icon btn-sm"
                           onClick={() => setSelected(t)}
-                          aria-label={`Xem chi tiết ${t.id}`}
+                          aria-label={`View details of ${t.id}`}
                         >
                           <Eye size={15} />
                         </button>
@@ -222,10 +222,10 @@ export default function TransactionsPage() {
 
         <div className="pagination">
           <span className="pagination-info">
-            Trang {page} / {totalPages} ({total} giao dịch)
+            Page {page} of {totalPages} ({total} transactions)
           </span>
           <div className="pagination-controls">
-            <button className="page-btn" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Trước">
+            <button className="page-btn" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} aria-label="Previous">
               ‹
             </button>
             {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
@@ -237,7 +237,7 @@ export default function TransactionsPage() {
               className="page-btn"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
-              aria-label="Sau"
+              aria-label="Next"
             >
               ›
             </button>
@@ -249,30 +249,30 @@ export default function TransactionsPage() {
         <div className="modal-overlay" onClick={() => setSelected(null)}>
           <div className="modal txn-modal-dialog" onClick={(e) => e.stopPropagation()} role="dialog">
             <div className="modal-header">
-              <h2 className="modal-title">Chi tiết giao dịch</h2>
-              <button className="modal-close" onClick={() => setSelected(null)} aria-label="Đóng">
+              <h2 className="modal-title">Transaction Details</h2>
+              <button className="modal-close" onClick={() => setSelected(null)} aria-label="Close">
                 ✕
               </button>
             </div>
             <div className="modal-body">
               {[
-                ['Mã hệ thống', selected.id],
-                ['Mã giao dịch Cổng', selected.gateway_transaction_id || '—'],
-                ['Người nạp tiền', `${selected.users?.display_name || ''} (@${selected.users?.username || ''})`],
-                ['Số tiền thanh toán', fmtPrice(selected.amount, selected.fiat_currency)],
-                ['Gems nhận được', `💎 ${selected.gem_amount || 0} Gems`],
-                ['Trạng thái', selected.status === 'completed' || selected.status === 'success' || selected.status === 'PAID' ? '✅ Thành công' : selected.status === 'pending' ? '⏳ Chờ xử lý' : selected.status === 'cancelled' || selected.status === 'canceled' ? '⚪ Đã hủy' : '❌ Thất bại'],
-                ['Thời gian tạo', selected.created_at ? new Date(selected.created_at).toLocaleString('vi-VN') : '—'],
+                ['System ID', selected.id],
+                ['Gateway Txn ID', selected.gateway_transaction_id || '—'],
+                ['Payer', `${selected.users?.display_name || ''} (@${selected.users?.username || ''})`],
+                ['Payment Amount', fmtPrice(selected.amount, selected.fiat_currency)],
+                ['Gems Credited', `💎 ${selected.gem_amount || 0} Gems`],
+                ['Status', selected.status === 'completed' || selected.status === 'success' || selected.status === 'PAID' ? '✅ Success' : selected.status === 'pending' ? '⏳ Pending' : selected.status === 'cancelled' || selected.status === 'canceled' ? '⚪ Cancelled' : '❌ Failed'],
+                ['Created At', selected.created_at ? new Date(selected.created_at).toLocaleString('en-US') : '—'],
               ].map(([k, v]) => (
                 <div key={k} className="txn-detail-row">
                   <span className="txn-detail-key">{k}</span>
-                  <span className={`txn-detail-val ${k.includes('Mã') ? 'mono' : ''}`}>{v}</span>
+                  <span className={`txn-detail-val ${k.includes('ID') ? 'mono' : ''}`}>{v}</span>
                 </div>
               ))}
             </div>
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setSelected(null)}>
-                Đóng
+                Close
               </button>
             </div>
           </div>

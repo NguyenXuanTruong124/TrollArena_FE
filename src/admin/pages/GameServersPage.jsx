@@ -8,8 +8,8 @@ function StatusBadge({ status }) {
   const cfg = {
     online:       { cls: 'badge-success', dot: 'var(--success)', label: 'Online' },
     offline:      { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Offline' },
-    maintenance:  { cls: 'badge-warning', dot: 'var(--warning)', label: 'Bảo trì' },
-  }[status] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status || 'Không rõ' }
+    maintenance:  { cls: 'badge-warning', dot: 'var(--warning)', label: 'Maintenance' },
+  }[status] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status || 'Unknown' }
 
   return (
     <span className={`badge ${cfg.cls}`}>
@@ -82,13 +82,13 @@ export default function GameServersPage() {
         setTotal(res.length)
         setTotalPages(1)
       } else {
-        throw new Error('Định dạng dữ liệu không hợp lệ')
+        throw new Error('Invalid data format')
       }
     } catch (err) {
-      console.error('Lỗi khi tải danh sách game servers:', err.message)
+      console.error('Error loading game servers:', err.message)
       setServers([])
       setTotal(0)
-      setErrorMsg(err.response?.data?.message || err.message || 'Không thể kết nối tới máy chủ.')
+      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
     } finally {
       setLoading(false)
     }
@@ -128,11 +128,11 @@ export default function GameServersPage() {
 
   async function handleSave() {
     if (!form.ipAddress.trim()) {
-      toast.warning('Vui lòng nhập địa chỉ IP máy chủ')
+      toast.warning('Please enter server IP address')
       return
     }
     if (!form.port || Number(form.port) <= 0) {
-      toast.warning('Vui lòng nhập Port hợp lệ')
+      toast.warning('Please enter a valid Port')
       return
     }
 
@@ -148,7 +148,7 @@ export default function GameServersPage() {
           maxPlayers: Number(form.maxPlayers),
           currentPlayers: Number(form.currentPlayers),
         })
-        toast.success(`Đã cập nhật máy chủ ${form.ipAddress}:${form.port} thành công`)
+        toast.success(`Server ${form.ipAddress}:${form.port} updated successfully`)
       } else {
         await gameServerService.createGameServer({
           ipAddress: form.ipAddress.trim(),
@@ -158,12 +158,12 @@ export default function GameServersPage() {
           status: form.status,
           maxPlayers: Number(form.maxPlayers),
         })
-        toast.success(`Đã thêm máy chủ ${form.ipAddress}:${form.port} thành công`)
+        toast.success(`Server ${form.ipAddress}:${form.port} added successfully`)
       }
       setShowModal(false)
       fetchServers()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi lưu máy chủ')
+      toast.error(err.response?.data?.message || err.message || 'Failed to save server')
     } finally {
       setSaving(false)
     }
@@ -174,11 +174,11 @@ export default function GameServersPage() {
     setDeleting(true)
     try {
       await gameServerService.deleteGameServer(deleteItem.id)
-      toast.success('Đã xóa máy chủ thành công')
+      toast.success('Server deleted successfully')
       setDeleteItem(null)
       fetchServers()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi xóa máy chủ')
+      toast.error(err.response?.data?.message || err.message || 'Failed to delete server')
     } finally {
       setDeleting(false)
     }
@@ -194,14 +194,14 @@ export default function GameServersPage() {
       <div className="page-header">
         <div className="page-title-group">
           <h1 className="page-title">Game Servers</h1>
-          <p className="page-subtitle">Quản lý cơ sở hạ tầng cụm máy chủ game và giám sát tải người chơi.</p>
+          <p className="page-subtitle">Manage game server cluster infrastructure and monitor player load.</p>
         </div>
         <div className="page-actions">
           <button className="btn btn-ghost btn-sm" onClick={fetchServers} disabled={loading}>
-            <ArrowClockwise size={14} className={loading ? 'spin' : ''} /> Làm mới
+            <ArrowClockwise size={14} className={loading ? 'spin' : ''} /> Refresh
           </button>
           <button className="btn btn-primary" onClick={openAdd}>
-            <Plus size={16} /> Thêm server
+            <Plus size={16} /> Add Server
           </button>
         </div>
       </div>
@@ -217,21 +217,21 @@ export default function GameServersPage() {
       <div className="stats-grid">
         <div className="stat-card">
           <div className="stat-card-header">
-            <span className="stat-card-label">Server online</span>
+            <span className="stat-card-label">Online Servers</span>
             <span className="stat-card-icon green" style={{ fontSize: 16 }}>🟢</span>
           </div>
           <div className="stat-card-value">{onlineCount} / {servers.length}</div>
         </div>
         <div className="stat-card">
           <div className="stat-card-header">
-            <span className="stat-card-label">Người chơi hiện tại</span>
+            <span className="stat-card-label">Current Players</span>
             <span className="stat-card-icon purple" style={{ fontSize: 16 }}>👥</span>
           </div>
           <div className="stat-card-value">{totalPlayers.toLocaleString()}</div>
         </div>
         <div className="stat-card">
           <div className="stat-card-header">
-            <span className="stat-card-label">Đang bảo trì</span>
+            <span className="stat-card-label">Under Maintenance</span>
             <span className="stat-card-icon amber" style={{ fontSize: 16 }}>🔧</span>
           </div>
           <div className="stat-card-value" style={{ color: 'var(--warning)' }}>{maintenanceCount}</div>
@@ -251,7 +251,7 @@ export default function GameServersPage() {
           <MagnifyingGlass className="search-box-icon" size={14} />
           <input
             type="search"
-            placeholder="Tìm theo IP hoặc Region..."
+            placeholder="Search by IP or Region..."
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -263,7 +263,7 @@ export default function GameServersPage() {
             value={regionFilter}
             onChange={e => { setRegionFilter(e.target.value); setPage(1) }}
           >
-            <option value="all">Tất cả Region</option>
+            <option value="all">All Regions</option>
             <option value="asia">Asia</option>
             <option value="Japan">Japan</option>
             <option value="north africa">North Africa</option>
@@ -276,10 +276,10 @@ export default function GameServersPage() {
             value={statusFilter}
             onChange={e => { setStatusFilter(e.target.value); setPage(1) }}
           >
-            <option value="all">Tất cả trạng thái</option>
+            <option value="all">All statuses</option>
             <option value="online">Online</option>
             <option value="offline">Offline</option>
-            <option value="maintenance">Bảo trì</option>
+            <option value="maintenance">Maintenance</option>
           </select>
         </div>
       </div>
@@ -288,12 +288,12 @@ export default function GameServersPage() {
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
           <ArrowClockwise size={26} className="spin" style={{ marginBottom: 8 }} />
-          <div>Đang tải danh sách máy chủ...</div>
+          <div>Loading server list...</div>
         </div>
       ) : servers.length === 0 ? (
         <div className="table-container" style={{ textAlign: 'center', padding: '50px 20px', color: 'var(--text-muted)' }}>
           <Desktop size={40} style={{ opacity: 0.4, marginBottom: 12 }} />
-          <div>Không tìm thấy máy chủ nào phù hợp.</div>
+          <div>No matching servers found.</div>
         </div>
       ) : (
         <div className="server-cards-grid">
@@ -323,7 +323,7 @@ export default function GameServersPage() {
                 <div className="server-card-body">
                   <div className="server-load-section">
                     <div className="server-load-header">
-                      <span>Người chơi: <strong style={{ color: 'var(--text)' }}>{currentP} / {maxP}</strong></span>
+                      <span>Players: <strong style={{ color: 'var(--text)' }}>{currentP} / {maxP}</strong></span>
                       <span className="server-load-pct" style={{ color: loadColor }}>{Math.round(load * 100)}%</span>
                     </div>
                     <div style={{ height: 6, background: 'var(--surface-3)', borderRadius: 4, overflow: 'hidden' }}>
@@ -332,25 +332,25 @@ export default function GameServersPage() {
                   </div>
 
                   <div className="server-meta-row">
-                    <span className="server-meta-key">Trận đã phục vụ:</span>
+                    <span className="server-meta-key">Matches Served:</span>
                     <span className="server-meta-value" style={{ color: 'var(--text)' }}>
-                      {sv.totalMatchesServed ?? 0} trận
+                      {sv.totalMatchesServed ?? 0} matches
                     </span>
                   </div>
 
                   <div className="server-meta-row">
                     <span className="server-meta-key">Heartbeat:</span>
                     <span className="server-meta-value" style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>
-                      {heartbeat ? new Date(heartbeat).toLocaleString('vi-VN') : '—'}
+                      {heartbeat ? new Date(heartbeat).toLocaleString('en-US') : '—'}
                     </span>
                   </div>
 
                   <div className="server-card-actions">
-                    <button className="btn btn-ghost btn-sm" onClick={() => openEdit(sv)} aria-label={`Sửa ${ip}`}>
-                      <PencilSimple size={13} /> Sửa
+                    <button className="btn btn-ghost btn-sm" onClick={() => openEdit(sv)} aria-label={`Edit ${ip}`}>
+                      <PencilSimple size={13} /> Edit
                     </button>
-                    <button className="btn btn-danger btn-sm" onClick={() => setDeleteItem(sv)} aria-label={`Xóa ${ip}`}>
-                      <Trash size={13} /> Xóa
+                    <button className="btn btn-danger btn-sm" onClick={() => setDeleteItem(sv)} aria-label={`Delete ${ip}`}>
+                      <Trash size={13} /> Delete
                     </button>
                   </div>
                 </div>
@@ -365,18 +365,18 @@ export default function GameServersPage() {
         <div className="modal-overlay" onClick={() => !saving && setShowModal(false)}>
           <div className="modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="modal-header">
-              <h2 className="modal-title">{editItem ? 'Chỉnh sửa máy chủ' : 'Thêm Game Server'}</h2>
-              <button className="modal-close" onClick={() => setShowModal(false)} aria-label="Đóng" disabled={saving}>
+              <h2 className="modal-title">{editItem ? 'Edit Server' : 'Add Game Server'}</h2>
+              <button className="modal-close" onClick={() => setShowModal(false)} aria-label="Close" disabled={saving}>
                 <X size={16} />
               </button>
             </div>
             <div className="modal-body">
               <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
                 <div className="form-group">
-                  <label className="form-label">Địa chỉ IP <span className="form-required">*</span></label>
+                  <label className="form-label">IP Address <span className="form-required">*</span></label>
                   <input
                     className="form-input"
-                    placeholder="VD: 192.168.1.100"
+                    placeholder="e.g. 192.168.1.100"
                     value={form.ipAddress}
                     onChange={e => setForm(f => ({ ...f, ipAddress: e.target.value }))}
                     style={{ fontFamily: 'var(--mono)' }}
@@ -397,16 +397,16 @@ export default function GameServersPage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div className="form-group">
-                  <label className="form-label">Khu vực (Region) <span className="form-required">*</span></label>
+                  <label className="form-label">Region <span className="form-required">*</span></label>
                   <input
                     className="form-input"
-                    placeholder="VD: asia, Japan, north africa..."
+                    placeholder="e.g. asia, Japan, north africa..."
                     value={form.region}
                     onChange={e => setForm(f => ({ ...f, region: e.target.value }))}
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Phiên bản Server</label>
+                  <label className="form-label">Server Version</label>
                   <input
                     className="form-input"
                     placeholder="1.0.0"
@@ -418,7 +418,7 @@ export default function GameServersPage() {
 
               <div style={{ display: 'grid', gridTemplateColumns: editItem ? '1fr 1fr 1fr' : '1fr 1fr', gap: 12 }}>
                 <div className="form-group">
-                  <label className="form-label">Số người chơi tối đa</label>
+                  <label className="form-label">Max Players</label>
                   <input
                     className="form-input"
                     type="number"
@@ -428,7 +428,7 @@ export default function GameServersPage() {
                 </div>
                 {editItem && (
                   <div className="form-group">
-                    <label className="form-label">Người chơi hiện tại</label>
+                    <label className="form-label">Current Players</label>
                     <input
                       className="form-input"
                       type="number"
@@ -438,7 +438,7 @@ export default function GameServersPage() {
                   </div>
                 )}
                 <div className="form-group">
-                  <label className="form-label">Trạng thái</label>
+                  <label className="form-label">Status</label>
                   <select
                     className="form-select"
                     value={form.status}
@@ -446,17 +446,17 @@ export default function GameServersPage() {
                   >
                     <option value="online">Online</option>
                     <option value="offline">Offline</option>
-                    <option value="maintenance">Bảo trì</option>
+                    <option value="maintenance">Maintenance</option>
                   </select>
                 </div>
               </div>
             </div>
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setShowModal(false)} disabled={saving}>
-                Hủy
+                Cancel
               </button>
               <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                {saving ? 'Đang lưu...' : editItem ? 'Lưu thay đổi' : 'Thêm server'}
+                {saving ? 'Saving...' : editItem ? 'Save Changes' : 'Add Server'}
               </button>
             </div>
           </div>
@@ -468,22 +468,22 @@ export default function GameServersPage() {
         <div className="modal-overlay" onClick={() => !deleting && setDeleteItem(null)}>
           <div className="modal" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()} role="dialog">
             <div className="modal-header">
-              <h2 className="modal-title">Xác nhận xóa máy chủ</h2>
-              <button className="modal-close" onClick={() => setDeleteItem(null)} aria-label="Đóng" disabled={deleting}>
+              <h2 className="modal-title">Confirm Delete Server</h2>
+              <button className="modal-close" onClick={() => setDeleteItem(null)} aria-label="Close" disabled={deleting}>
                 <X size={16} />
               </button>
             </div>
             <div className="modal-body">
               <p style={{ color: 'var(--text-muted)', fontSize: 14, lineHeight: 1.5 }}>
-                Bạn có chắc chắn muốn xóa vĩnh viễn máy chủ <strong style={{ color: 'var(--text)' }}>{deleteItem.ipAddress || deleteItem.ip_address}:{deleteItem.port}</strong> ({deleteItem.region})? Hành động này không thể hoàn tác.
+                Are you sure you want to permanently delete server <strong style={{ color: 'var(--text)' }}>{deleteItem.ipAddress || deleteItem.ip_address}:{deleteItem.port}</strong> ({deleteItem.region})? This action cannot be undone.
               </p>
             </div>
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setDeleteItem(null)} disabled={deleting}>
-                Hủy
+                Cancel
               </button>
               <button className="btn btn-danger" onClick={handleDelete} disabled={deleting}>
-                {deleting ? 'Đang xóa...' : 'Xóa vĩnh viễn'}
+                {deleting ? 'Deleting...' : 'Delete Permanently'}
               </button>
             </div>
           </div>

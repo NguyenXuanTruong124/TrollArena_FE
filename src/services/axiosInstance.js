@@ -148,7 +148,7 @@ axiosInstance.interceptors.response.use(
       const expiresAt = sessionStorage.getItem(AUTH_EXPIRES_AT_KEY)
       if (expiresAt && Date.now() > Number(expiresAt)) {
         clearAuthStorage()
-        return Promise.reject(new Error('Phiên đăng nhập đã hết hạn (30 phút). Vui lòng đăng nhập lại.'))
+        return Promise.reject(new Error('Session has expired (30 minutes). Please log in again.'))
       }
 
       if (isRefreshing) {
