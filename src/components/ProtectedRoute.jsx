@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import authService from '@/services/authService'
 
 /**
- * Bảo vệ các route admin - chỉ cho phép khi đã đăng nhập
+ * Bảo vệ route bằng phiên đăng nhập và requiredRole khi được yêu cầu.
  * Nếu chưa đăng nhập, redirect về /login và lưu lại trang muốn vào
  */
 export default function ProtectedRoute({ children, requiredRole }) {

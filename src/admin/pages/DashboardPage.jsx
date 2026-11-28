@@ -379,8 +379,8 @@ export default function DashboardPage() {
           )}
 
           <div style={{ padding: '10px var(--sp-4)', borderTop: '1px solid var(--divider)', textAlign: 'center' }}>
-            <Link to="/admin/game-servers" className="btn btn-ghost btn-sm" style={{ width: '100%' }}>
-              Xem tất cả máy chủ ({stats.totalServers})
+            <Link to="/admin/server-control" className="btn btn-ghost btn-sm" style={{ width: '100%' }}>
+              Mở điều khiển server
             </Link>
           </div>
         </div>

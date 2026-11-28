@@ -3,7 +3,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import authService from '@/services/authService'
 import {
   House, Users, Tag, Package, CurrencyDollar,
-  GameController, Desktop, AppWindow, MapTrifold,
+  GameController, AppWindow, MapTrifold,
   Bell, MagnifyingGlass, List, X, SignOut,
   ChartLine, ShieldCheck, ArrowClockwise
 } from '@phosphor-icons/react'
@@ -30,7 +30,6 @@ const NAV_SECTIONS = [
   {
     label: 'Game',
     items: [
-      { label: 'Game Servers',   to: '/admin/game-servers', icon: Desktop },
       { label: 'Điều khiển server', to: '/admin/server-control', icon: ShieldCheck, adminOnly: true },
       { label: 'Trận đấu',       to: '/admin/matches',      icon: GameController },
       { label: 'App Versions',   to: '/admin/app-versions', icon: AppWindow },
