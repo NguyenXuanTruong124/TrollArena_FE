@@ -13,7 +13,7 @@ import CategoriesPage from '@/admin/pages/CategoriesPage'
 import ItemsPage from '@/admin/pages/ItemsPage'
 import TransactionsPage from '@/admin/pages/TransactionsPage'
 import MatchesPage from '@/admin/pages/MatchesPage'
-import GameServersPage from '@/admin/pages/GameServersPage'
+import ServerControlPage from '@/admin/pages/ServerControlPage'
 import AppVersionsPage from '@/admin/pages/AppVersionsPage'
 import MapsPage from '@/admin/pages/MapsPage'
 import GemPackagesPage from '@/admin/pages/GemPackagesPage'
@@ -71,11 +71,11 @@ function App() {
       <Route path="/successfulpayment" element={<PaymentSuccessPage />} />
       <Route path="/payment/cancel" element={<PaymentCancelPage />} />
 
-      {/* Admin routes — yêu cầu đăng nhập */}
+      {/* Admin routes — yêu cầu đăng nhập và đúng quyền admin */}
       <Route
         path="/admin"
         element={
-          <ProtectedRoute>
+          <ProtectedRoute requiredRole="admin">
             <AdminLayout />
           </ProtectedRoute>
         }
@@ -86,7 +86,7 @@ function App() {
         <Route path="items" element={<ItemsPage />} />
         <Route path="transactions" element={<TransactionsPage />} />
         <Route path="matches" element={<MatchesPage />} />
-        <Route path="game-servers" element={<GameServersPage />} />
+        <Route path="server-control" element={<ServerControlPage />} />
         <Route path="app-versions" element={<AppVersionsPage />} />
         <Route path="maps" element={<MapsPage />} />
         <Route path="gem-packages" element={<GemPackagesPage />} />

@@ -3,7 +3,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import authService from '@/services/authService'
 import {
   House, Users, Tag, Package, CurrencyDollar, Coins,
-  GameController, Desktop, AppWindow, MapTrifold,
+  GameController, AppWindow, MapTrifold,
   List, X, SignOut, ShieldCheck
 } from '@phosphor-icons/react'
 import { ToastProvider } from '@/context/ToastContext'
@@ -29,7 +29,7 @@ const NAV_SECTIONS = [
   {
     label: 'Game',
     items: [
-      { label: 'Game Servers',   to: '/admin/game-servers', icon: Desktop },
+      { label: 'Server Control', to: '/admin/server-control', icon: ShieldCheck, adminOnly: true },
       { label: 'Matches',        to: '/admin/matches',      icon: GameController },
       { label: 'App Versions',   to: '/admin/app-versions', icon: AppWindow },
     ]
@@ -113,7 +113,7 @@ function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
               <div className="nav-section-label" aria-hidden="true">
                 {section.label}
               </div>
-              {section.items.map(item => {
+              {section.items.filter(item => !item.adminOnly || currentUser?.role?.toLowerCase() === 'admin').map(item => {
                 const Icon = item.icon
                 const active = isActive(location.pathname, item.to, item.exact)
                 return (
