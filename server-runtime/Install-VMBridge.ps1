@@ -41,10 +41,18 @@ foreach($file in @($candidate,(Join-Path $PSScriptRoot 'manager-agent-client.cjs
 $listener=Get-NetTCPConnection -LocalPort 13200 -State Listen|Select-Object -First 1
 $owned=Get-CimInstance Win32_Process -Filter ("ProcessId="+$listener.OwningProcess)
 if($owned.Name -ne 'node.exe' -or $owned.CommandLine -notlike '*C:\TrollArena\Relay\gateway.cjs*'){throw 'Unexpected relay listener owner.'}
+function Stop-VerifiedRelayProcess($Expected) {
+  try { Stop-Process -Id $Expected.ProcessId -Force -ErrorAction Stop }
+  catch {
+    # Stopping the scheduled task may finish terminating its child concurrently.
+    $remaining=Get-CimInstance Win32_Process -Filter ("ProcessId="+$Expected.ProcessId) -ErrorAction SilentlyContinue
+    if($remaining -and $remaining.CreationDate -eq $Expected.CreationDate){throw}
+  }
+}
 try {
   Stop-ScheduledTask 'TrollArena-Relay'
   $process=Get-CimInstance Win32_Process -Filter ("ProcessId="+$owned.ProcessId) -ErrorAction SilentlyContinue
-  if($process -and $process.CreationDate -eq $owned.CreationDate){Stop-Process -Id $process.ProcessId -Force}
+  if($process -and $process.CreationDate -eq $owned.CreationDate){Stop-VerifiedRelayProcess $process}
   Copy-Item -LiteralPath $candidate -Destination $gateway -Force
   foreach($name in @('manager-agent-client.cjs','server-manager-proxy.cjs')){
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $relay $name) -Force
@@ -61,7 +69,7 @@ try {
   $failure=$_.Exception.Message
   Stop-ScheduledTask 'TrollArena-Relay'
   $newListener=Get-NetTCPConnection -LocalPort 13200 -State Listen -ErrorAction SilentlyContinue|Select-Object -First 1
-  if($newListener){$process=Get-CimInstance Win32_Process -Filter ("ProcessId="+$newListener.OwningProcess);if($process.Name -eq 'node.exe' -and $process.CommandLine -like '*C:\TrollArena\Relay\gateway.cjs*'){Stop-Process -Id $process.ProcessId -Force}}
+  if($newListener){$process=Get-CimInstance Win32_Process -Filter ("ProcessId="+$newListener.OwningProcess);if($process.Name -eq 'node.exe' -and $process.CommandLine -like '*C:\TrollArena\Relay\gateway.cjs*'){Stop-VerifiedRelayProcess $process}}
   foreach($name in $names){$old=Join-Path $backup $name;if(Test-Path -LiteralPath $old){Copy-Item -LiteralPath $old -Destination (Join-Path $relay $name) -Force}}
   Start-ScheduledTask 'TrollArena-Relay'
   throw ('Bridge activation rolled back: '+$failure)
