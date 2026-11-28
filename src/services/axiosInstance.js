@@ -49,6 +49,8 @@ export const getStoredToken = () => {
  * Ưu tiên API đã cấu hình; khi chưa cấu hình, dùng BE local cho môi trường localhost.
  */
 export const getApiBaseUrl = () => {
+  // Vite forwards /api to the configured BE during local development.
+  if (import.meta.env.DEV) return ''
   if (config.api.baseUrl?.trim()) return config.api.baseUrl.trim()
   if (typeof window !== 'undefined') {
     const host = window.location.hostname
