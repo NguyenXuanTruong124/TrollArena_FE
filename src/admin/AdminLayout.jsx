@@ -31,6 +31,7 @@ const NAV_SECTIONS = [
     label: 'Game',
     items: [
       { label: 'Game Servers',   to: '/admin/game-servers', icon: Desktop },
+      { label: 'Điều khiển server', to: '/admin/server-control', icon: ShieldCheck, adminOnly: true },
       { label: 'Trận đấu',       to: '/admin/matches',      icon: GameController },
       { label: 'App Versions',   to: '/admin/app-versions', icon: AppWindow },
     ]
@@ -102,7 +103,7 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
               <div className="nav-section-label" aria-hidden="true">
                 {section.label}
               </div>
-              {section.items.map(item => {
+              {section.items.filter(item => !item.adminOnly || currentUser?.role?.toLowerCase() === 'admin').map(item => {
                 const Icon = item.icon
                 const active = isActive(location.pathname, item.to, item.exact)
                 return (

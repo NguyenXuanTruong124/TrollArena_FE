@@ -35,9 +35,10 @@ export const getStoredToken = () => {
 }
 
 /**
- * Lấy Base URL thông minh: Nếu đang chạy trên localhost/127.0.0.1 thì gọi Backend local http://localhost:3000
+ * Ưu tiên API đã cấu hình; khi chưa cấu hình, dùng BE local cho môi trường localhost.
  */
 export const getApiBaseUrl = () => {
+  if (config.api.baseUrl?.trim()) return config.api.baseUrl.trim()
   if (typeof window !== 'undefined') {
     const host = window.location.hostname
     if (host === 'localhost' || host === '127.0.0.1') {
@@ -81,7 +82,7 @@ axiosInstance.interceptors.request.use(
       requestConfig.headers.Authorization = `Bearer ${token}`
     }
 
-    if (import.meta.env.DEV) {
+    if (import.meta.env.DEV && !requestConfig.sensitive) {
       const method = (requestConfig.method || 'GET').toUpperCase()
       const url = requestConfig.url
       console.log(
@@ -99,7 +100,7 @@ axiosInstance.interceptors.request.use(
 // ── 2. Response Interceptor ─────────────────────────────────────
 axiosInstance.interceptors.response.use(
   (response) => {
-    if (import.meta.env.DEV) {
+    if (import.meta.env.DEV && !response.config.sensitive) {
       const method = (response.config.method || 'GET').toUpperCase()
       const url = response.config.url
       console.log(
@@ -113,7 +114,7 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config
 
-    if (import.meta.env.DEV) {
+    if (import.meta.env.DEV && !originalRequest?.sensitive) {
       const method = (originalRequest?.method || 'GET').toUpperCase()
       const url = originalRequest?.url || 'Unknown URL'
       const status = error.response?.status || 'Network Error'

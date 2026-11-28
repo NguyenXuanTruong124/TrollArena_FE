@@ -14,6 +14,7 @@ import ItemsPage from '@/admin/pages/ItemsPage'
 import TransactionsPage from '@/admin/pages/TransactionsPage'
 import MatchesPage from '@/admin/pages/MatchesPage'
 import GameServersPage from '@/admin/pages/GameServersPage'
+import ServerControlPage from '@/admin/pages/ServerControlPage'
 import AppVersionsPage from '@/admin/pages/AppVersionsPage'
 import MapsPage from '@/admin/pages/MapsPage'
 import ProtectedRoute from '@/components/ProtectedRoute'
@@ -86,6 +87,7 @@ function App() {
         <Route path="transactions" element={<TransactionsPage />} />
         <Route path="matches" element={<MatchesPage />} />
         <Route path="game-servers" element={<GameServersPage />} />
+        <Route path="server-control" element={<ProtectedRoute requiredRole="admin"><ServerControlPage /></ProtectedRoute>} />
         <Route path="app-versions" element={<AppVersionsPage />} />
         <Route path="maps" element={<MapsPage />} />
         {/* Catch-all: redirect to dashboard */}
