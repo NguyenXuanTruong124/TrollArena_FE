@@ -3,9 +3,8 @@ import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import authService from '@/services/authService'
 import {
   House, Users, Tag, Package, CurrencyDollar, Coins,
-  GameController, Desktop, AppWindow, MapTrifold,
-  Bell, MagnifyingGlass, List, X, SignOut,
-  ChartLine, ShieldCheck, ArrowClockwise
+  GameController, AppWindow, MapTrifold,
+  List, X, SignOut, ShieldCheck
 } from '@phosphor-icons/react'
 import { ToastProvider } from '@/context/ToastContext'
 import './admin.css'
@@ -13,33 +12,33 @@ import './admin.css'
 /* ── Navigation config ────────────────────────────────────── */
 const NAV_SECTIONS = [
   {
-    label: 'Tổng quan',
+    label: 'Overview',
     items: [
       { label: 'Dashboard',      to: '/admin',              icon: House,          exact: true },
     ]
   },
   {
-    label: 'Quản lý',
+    label: 'Management',
     items: [
-      { label: 'Người dùng',     to: '/admin/users',        icon: Users },
-      { label: 'Danh mục',       to: '/admin/categories',   icon: Tag },
-      { label: 'Vật phẩm',       to: '/admin/items',        icon: Package },
-      { label: 'Bản đồ',         to: '/admin/maps',         icon: MapTrifold },
+      { label: 'Users',          to: '/admin/users',        icon: Users },
+      { label: 'Categories',     to: '/admin/categories',   icon: Tag },
+      { label: 'Items',          to: '/admin/items',        icon: Package },
+      { label: 'Maps',           to: '/admin/maps',         icon: MapTrifold },
     ]
   },
   {
     label: 'Game',
     items: [
-      { label: 'Game Servers',   to: '/admin/game-servers', icon: Desktop },
-      { label: 'Trận đấu',       to: '/admin/matches',      icon: GameController },
+      { label: 'Server Control', to: '/admin/server-control', icon: ShieldCheck, adminOnly: true },
+      { label: 'Matches',        to: '/admin/matches',      icon: GameController },
       { label: 'App Versions',   to: '/admin/app-versions', icon: AppWindow },
     ]
   },
   {
-    label: 'Tài chính',
+    label: 'Finance',
     items: [
-      { label: 'Giao dịch',      to: '/admin/transactions', icon: CurrencyDollar },
-      { label: 'Gói nạp Gems',   to: '/admin/gem-packages', icon: Coins },
+      { label: 'Transactions',   to: '/admin/transactions', icon: CurrencyDollar },
+      { label: 'Gem Packages',   to: '/admin/gem-packages', icon: Coins },
     ]
   }
 ]
@@ -51,7 +50,7 @@ function isActive(pathname, to, exact) {
 }
 
 /* ── Sidebar component ───────────────────────────────────── */
-function Sidebar({ collapsed, mobileOpen, onClose }) {
+function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
   const location = useLocation()
   const navigate = useNavigate()
   const currentUser = authService.getCurrentUser()
@@ -85,16 +84,27 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
       )}
 
       <aside className={sidebarClass} aria-label="Admin navigation">
-        {/* Logo */}
-        <NavLink to="/admin" className="sidebar-logo" onClick={onClose}>
-          <div className="sidebar-logo-icon" aria-hidden="true">
-            <ShieldCheck size={20} weight="fill" />
-          </div>
-          <div className="sidebar-logo-text">
-            <span className="brand">TrollArena</span>
-            <span className="subtitle">Admin Panel</span>
-          </div>
-        </NavLink>
+        {/* Sidebar Header: Logo + Toggle button */}
+        <div className="sidebar-header-box">
+          <NavLink to="/admin" className="sidebar-logo" onClick={onClose}>
+            <div className="sidebar-logo-icon" aria-hidden="true">
+              <ShieldCheck size={20} weight="fill" />
+            </div>
+            <div className="sidebar-logo-text">
+              <span className="brand">TrollArena</span>
+              <span className="subtitle">Admin Panel</span>
+            </div>
+          </NavLink>
+          <button
+            type="button"
+            className="sidebar-toggle-btn"
+            onClick={onToggle}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {mobileOpen ? <X size={18} /> : <List size={18} />}
+          </button>
+        </div>
 
         {/* Nav */}
         <nav className="sidebar-nav">
@@ -103,7 +113,7 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
               <div className="nav-section-label" aria-hidden="true">
                 {section.label}
               </div>
-              {section.items.map(item => {
+              {section.items.filter(item => !item.adminOnly || currentUser?.role?.toLowerCase() === 'admin').map(item => {
                 const Icon = item.icon
                 const active = isActive(location.pathname, item.to, item.exact)
                 return (
@@ -118,7 +128,7 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
                     </span>
                     <span className="nav-item-label">{item.label}</span>
                     {item.badge && (
-                      <span className="nav-badge" aria-label={`${item.badge} thông báo`}>
+                      <span className="nav-badge" aria-label={`${item.badge} notifications`}>
                         {item.badge}
                       </span>
                     )}
@@ -152,11 +162,11 @@ function Sidebar({ collapsed, mobileOpen, onClose }) {
           <button
             className="nav-item"
             onClick={handleLogout}
-            aria-label="Đăng xuất"
+            aria-label="Sign out"
           >
             <span className="nav-item-icon" aria-hidden="true"><SignOut size={19} /></span>
-            <span className="nav-item-label">Đăng xuất</span>
-            <span className="nav-tooltip" aria-hidden="true">Đăng xuất</span>
+            <span className="nav-item-label">Sign out</span>
+            <span className="nav-tooltip" aria-hidden="true">Sign out</span>
           </button>
         </div>
       </aside>
@@ -214,64 +224,29 @@ export default function AdminLayout() {
   return (
     <ToastProvider>
       <div className="admin-root">
+        {/* Mobile floating toggle button */}
+        {!mobileOpen && (
+          <button
+            type="button"
+            className="admin-mobile-toggle-btn"
+            onClick={handleToggle}
+            aria-label="Open menu"
+          >
+            <List size={20} />
+          </button>
+        )}
+
         <div className="admin-layout">
           {/* Sidebar */}
           <Sidebar
             collapsed={collapsed}
             mobileOpen={mobileOpen}
             onClose={() => setMobileOpen(false)}
+            onToggle={handleToggle}
           />
 
           {/* Main */}
           <div className={mainClass}>
-            {/* Header */}
-            <header className="admin-header">
-              <button
-                className="header-toggle-btn"
-                onClick={handleToggle}
-                aria-label={mobileOpen ? 'Đóng menu' : collapsed ? 'Mở rộng sidebar' : 'Thu nhỏ sidebar'}
-                aria-expanded={mobileOpen || !collapsed}
-              >
-                {mobileOpen ? <X size={17} /> : <List size={17} />}
-              </button>
-
-              <div className="header-search">
-                <MagnifyingGlass className="header-search-icon" size={15} aria-hidden="true" />
-                <input
-                  className="header-search-input"
-                  type="search"
-                  placeholder="Tìm kiếm..."
-                  aria-label="Tìm kiếm trong admin"
-                />
-              </div>
-
-              <div className="header-actions">
-                <button className="header-action-btn" aria-label="Thông báo">
-                  <Bell size={18} />
-                  <span className="notif-dot" aria-hidden="true" />
-                </button>
-                <button className="header-action-btn" aria-label="Phân tích">
-                  <ChartLine size={18} />
-                </button>
-
-                <div className="header-divider" aria-hidden="true" />
-
-                <div
-                  className="header-user"
-                  role="button"
-                  tabIndex={0}
-                  aria-label="Menu tài khoản"
-                  onKeyDown={e => e.key === 'Enter' && e.currentTarget.click()}
-                >
-                  <div className="header-avatar" aria-hidden="true">A</div>
-                  <div className="header-user-info">
-                    <span className="header-user-name">Admin</span>
-                    <span className="header-user-role">Super Admin</span>
-                  </div>
-                </div>
-              </div>
-            </header>
-
             {/* Page content — Outlet renders sub-pages */}
             <main className="admin-content" id="main-content">
               <Outlet />

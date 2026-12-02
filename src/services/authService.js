@@ -18,7 +18,10 @@ const authService = {
    * @returns {Promise<{ message: string, user: object, accessToken: string, refreshToken: string, expiresIn: number }>}
    */
   login: async (credentials) => {
-    const data = await axiosInstance.post('/api/auth/login', credentials)
+    const data = await axiosInstance.post('/api/auth/login', {
+      ...credentials,
+      clientType: 'web',
+    })
     if (data?.accessToken) {
       sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken)
       if (data.refreshToken) {

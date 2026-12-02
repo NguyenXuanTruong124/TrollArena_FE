@@ -77,6 +77,38 @@ const paymentService = {
 
     return axiosInstance.get('/api/admin/payments', { params: query })
   },
+
+  /**
+   * Xem lịch sử mua vật phẩm Shop của người chơi hiện tại
+   * GET /api/shop/purchases
+   * @param {{ page?: number, limit?: number }} [params]
+   */
+  getMyShopPurchases: (params = {}) => {
+    const query = {
+      page: params.page || 1,
+      limit: params.limit || 20,
+    }
+    return axiosInstance.get('/api/shop/purchases', { params: query })
+  },
+
+  /**
+   * Xem toàn bộ lịch sử mua vật phẩm Shop của tất cả người chơi (Admin)
+   * GET /api/admin/purchases
+   * @param {{ page?: number, limit?: number, search?: string, currency?: string, userId?: string, sortBy?: string, sortOrder?: 'asc'|'desc' }} [params]
+   */
+  getAdminShopPurchases: (params = {}) => {
+    const query = {
+      page: params.page || 1,
+      limit: params.limit || 20,
+    }
+    if (params.search?.trim()) query.search = params.search.trim()
+    if (params.currency && params.currency !== 'all') query.currency = params.currency
+    if (params.userId?.trim()) query.userId = params.userId.trim()
+    if (params.sortBy) query.sortBy = params.sortBy
+    if (params.sortOrder) query.sortOrder = params.sortOrder
+
+    return axiosInstance.get('/api/admin/purchases', { params: query })
+  },
 }
 
 export default paymentService

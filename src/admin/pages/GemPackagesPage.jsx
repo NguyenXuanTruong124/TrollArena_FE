@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import {
   Plus,
   PencilSimple,
@@ -15,12 +15,31 @@ import { useToastContext } from '@/context/ToastContext'
 import './GemPackagesPage.css'
 
 function Modal({ title, onClose, children, footer }) {
+  const isMouseDownOnBackdrop = useRef(false)
+
+  const handleMouseDown = (e) => {
+    isMouseDownOnBackdrop.current = (e.target === e.currentTarget)
+  }
+
+  const handleMouseUp = (e) => {
+    // Only close if BOTH mousedown AND mouseup occurred directly on the backdrop overlay
+    // Prevents accidental modal close when dragging mouse to select text or pasting from clipboard
+    if (isMouseDownOnBackdrop.current && e.target === e.currentTarget) {
+      onClose()
+    }
+    isMouseDownOnBackdrop.current = false
+  }
+
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div
+      className="modal-overlay"
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+    >
       <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="modal-header">
           <h2 className="modal-title">{title}</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Đóng">
+          <button className="modal-close" onClick={onClose} aria-label="Close">
             <X size={16} />
           </button>
         </div>
@@ -74,9 +93,9 @@ export default function GemPackagesPage() {
         setPackages([])
       }
     } catch (err) {
-      console.error('Lỗi khi tải gói nạp:', err.message)
+      console.error('Error loading gem packages:', err.message)
       setPackages([])
-      setErrorMsg(err.response?.data?.message || err.message || 'Không thể kết nối máy chủ.')
+      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
     } finally {
       setLoading(false)
     }
@@ -110,15 +129,15 @@ export default function GemPackagesPage() {
 
   async function handleSave() {
     if (!form.name.trim()) {
-      toast.warning('Vui lòng nhập tên gói nạp')
+      toast.warning('Please enter package name')
       return
     }
     if (!form.amount_vnd || Number(form.amount_vnd) < 10000) {
-      toast.warning('Số tiền nạp tối thiểu là 10.000 VNĐ')
+      toast.warning('Minimum top-up amount is 10,000 VND')
       return
     }
     if (!form.gem_amount || Number(form.gem_amount) <= 0) {
-      toast.warning('Số Gems nhận được phải lớn hơn 0')
+      toast.warning('Gems amount must be greater than 0')
       return
     }
 
@@ -134,17 +153,17 @@ export default function GemPackagesPage() {
 
       if (editItem) {
         await gemPackageService.updateGemPackage(editItem.id, payload)
-        toast.success(`Đã cập nhật gói nạp "${form.name}"`)
+        toast.success(`Updated gem package "${form.name}"`)
       } else {
         await gemPackageService.createGemPackage(payload)
-        toast.success(`Đã thêm gói nạp "${form.name}"`)
+        toast.success(`Added gem package "${form.name}"`)
       }
 
       setShowAdd(false)
       setEditItem(null)
       fetchPackages()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Thao tác không thành công')
+      toast.error(err.response?.data?.message || err.message || 'Action failed')
     } finally {
       setSaving(false)
     }
@@ -153,10 +172,10 @@ export default function GemPackagesPage() {
   async function handleToggle(pkg) {
     try {
       await gemPackageService.toggleGemPackageStatus(pkg.id)
-      toast.success(`Đã ${pkg.is_active ? 'ẩn' : 'kích hoạt'} gói "${pkg.name}"`)
+      toast.success(`${pkg.is_active ? 'Hidden' : 'Activated'} package "${pkg.name}"`)
       fetchPackages()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Không thể đổi trạng thái')
+      toast.error(err.response?.data?.message || err.message || 'Failed to change status')
     }
   }
 
@@ -165,11 +184,11 @@ export default function GemPackagesPage() {
     setDeleting(true)
     try {
       await gemPackageService.deleteGemPackage(deleteItem.id)
-      toast.success(`Đã xóa gói nạp "${deleteItem.name}"`)
+      toast.success(`Deleted package "${deleteItem.name}"`)
       setDeleteItem(null)
       fetchPackages()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Không thể xóa gói nạp')
+      toast.error(err.response?.data?.message || err.message || 'Failed to delete package')
     } finally {
       setDeleting(false)
     }
@@ -179,12 +198,12 @@ export default function GemPackagesPage() {
     <>
       <div className="page-header">
         <div className="page-title-group">
-          <h1 className="page-title">Quản lý Gói nạp Gems</h1>
-          <p className="page-subtitle">Thiết lập các mốc nạp tiền VNĐ và số lượng Gems người chơi nhận được.</p>
+          <h1 className="page-title">Gem Packages Management</h1>
+          <p className="page-subtitle">Configure VND top-up tiers and Gems credited to players.</p>
         </div>
         <div className="page-actions">
           <button className="btn btn-primary" onClick={openAdd}>
-            <Plus size={16} /> Thêm gói nạp
+            <Plus size={16} /> Add Package
           </button>
         </div>
       </div>
@@ -199,16 +218,16 @@ export default function GemPackagesPage() {
       <div className="table-container">
         <div className="table-toolbar">
           <div className="table-toolbar-left">
-            <span className="table-title">Danh sách gói nạp</span>
+            <span className="table-title">Package List</span>
             <span className="table-count">{packages.length}</span>
             <div className="search-box">
               <MagnifyingGlass className="search-box-icon" size={14} />
               <input
                 type="search"
-                placeholder="Tìm theo tên gói..."
+                placeholder="Search by package name..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                aria-label="Tìm kiếm gói nạp"
+                aria-label="Search packages"
               />
             </div>
           </div>
@@ -218,9 +237,9 @@ export default function GemPackagesPage() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="active">Đang kích hoạt</option>
-              <option value="inactive">Đã ẩn</option>
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Hidden</option>
             </select>
           </div>
         </div>
@@ -229,12 +248,12 @@ export default function GemPackagesPage() {
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Tên gói</th>
-                <th>Giá VNĐ</th>
-                <th>Gems nhận</th>
-                <th>Mô tả</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
+                <th>Package Name</th>
+                <th>Price (VND)</th>
+                <th>Gems Credited</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -261,17 +280,17 @@ export default function GemPackagesPage() {
                     <button
                       className={`status-pill ${pkg.is_active ? 'active' : 'inactive'}`}
                       onClick={() => handleToggle(pkg)}
-                      title="Bấm để bật/tắt hiển thị"
+                      title="Click to toggle visibility"
                     >
                       {pkg.is_active ? (
                         <>
                           <ToggleRight size={18} weight="fill" className="status-toggle-icon" />
-                          <span>Kích hoạt</span>
+                          <span>Active</span>
                         </>
                       ) : (
                         <>
                           <ToggleLeft size={18} weight="fill" className="status-toggle-icon" />
-                          <span>Đã ẩn</span>
+                          <span>Hidden</span>
                         </>
                       )}
                     </button>
@@ -280,17 +299,17 @@ export default function GemPackagesPage() {
                     <div className="package-actions">
                       <button
                         className="btn btn-ghost btn-icon btn-sm"
-                        title="Chỉnh sửa"
+                        title="Edit"
                         onClick={() => openEdit(pkg)}
-                        aria-label={`Chỉnh sửa ${pkg.name}`}
+                        aria-label={`Edit ${pkg.name}`}
                       >
                         <PencilSimple size={14} />
                       </button>
                       <button
                         className="btn btn-ghost btn-icon btn-sm danger"
-                        title="Xóa gói"
+                        title="Delete package"
                         onClick={() => setDeleteItem(pkg)}
-                        aria-label={`Xóa ${pkg.name}`}
+                        aria-label={`Delete ${pkg.name}`}
                       >
                         <Trash size={14} />
                       </button>
@@ -301,7 +320,7 @@ export default function GemPackagesPage() {
               {packages.length === 0 && !loading && (
                 <tr>
                   <td colSpan={6} className="table-empty-state">
-                    Không tìm thấy gói nạp nào
+                    No packages found
                   </td>
                 </tr>
               )}
@@ -313,7 +332,7 @@ export default function GemPackagesPage() {
       {/* Modal Thêm / Sửa */}
       {(showAdd || editItem) && (
         <Modal
-          title={editItem ? 'Chỉnh sửa gói nạp' : 'Thêm gói nạp mới'}
+          title={editItem ? 'Edit Gem Package' : 'Add New Package'}
           onClose={() => {
             setShowAdd(false)
             setEditItem(null)
@@ -328,21 +347,21 @@ export default function GemPackagesPage() {
                 }}
                 disabled={saving}
               >
-                Hủy
+                Cancel
               </button>
               <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                {saving ? 'Đang lưu...' : editItem ? 'Cập nhật' : 'Thêm gói'}
+                {saving ? 'Saving...' : editItem ? 'Update' : 'Add Package'}
               </button>
             </>
           }
         >
           <div className="gem-package-form">
             <div className="form-group">
-              <label className="form-label required">Tên gói nạp</label>
+              <label className="form-label required">Package Name</label>
               <input
                 type="text"
                 className="form-control"
-                placeholder="VD: Gói Tân Thủ, Rương Gems Đồng..."
+                placeholder="e.g. Starter Pack, Bronze Gem Chest..."
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
@@ -350,7 +369,7 @@ export default function GemPackagesPage() {
 
             <div className="form-row-grid">
               <div className="form-group">
-                <label className="form-label required">Số tiền VNĐ</label>
+                <label className="form-label required">Amount (VND)</label>
                 <input
                   type="number"
                   step="1000"
@@ -360,11 +379,11 @@ export default function GemPackagesPage() {
                   value={form.amount_vnd}
                   onChange={(e) => setForm({ ...form, amount_vnd: e.target.value })}
                 />
-                <span className="field-hint">{formatVND(form.amount_vnd)}</span>
+                <span className="field-hint hint-vnd">{formatVND(form.amount_vnd)}</span>
               </div>
 
               <div className="form-group">
-                <label className="form-label required">Gems nhận được</label>
+                <label className="form-label required">Gems Credited</label>
                 <input
                   type="number"
                   min="1"
@@ -373,18 +392,18 @@ export default function GemPackagesPage() {
                   value={form.gem_amount}
                   onChange={(e) => setForm({ ...form, gem_amount: e.target.value })}
                 />
-                <span className="field-hint">
+                <span className="field-hint hint-gem">
                   💎 {Number(form.gem_amount || 0).toLocaleString()} Gems
                 </span>
               </div>
             </div>
 
             <div className="form-group">
-              <label className="form-label">Mô tả gói nạp</label>
+              <label className="form-label">Description</label>
               <textarea
                 className="form-control"
                 rows={3}
-                placeholder="VD: Gói phổ biến cho tân thủ..."
+                placeholder="e.g. Popular pack for beginners..."
                 value={form.description}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
               />
@@ -397,7 +416,7 @@ export default function GemPackagesPage() {
                   checked={form.is_active}
                   onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
                 />
-                <span>Kích hoạt (Cho phép người chơi nhìn thấy và nạp gói này)</span>
+                <span>Active (Allow players to view and purchase this package)</span>
               </label>
             </div>
           </div>
@@ -407,7 +426,7 @@ export default function GemPackagesPage() {
       {/* Modal Xác nhận Xóa */}
       {deleteItem && (
         <Modal
-          title="Xác nhận xóa gói nạp"
+          title="Confirm Delete Package"
           onClose={() => setDeleteItem(null)}
           footer={
             <>
@@ -416,21 +435,21 @@ export default function GemPackagesPage() {
                 onClick={() => setDeleteItem(null)}
                 disabled={deleting}
               >
-                Hủy
+                Cancel
               </button>
               <button
                 className="btn btn-danger"
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
               >
-                {deleting ? 'Đang xóa...' : 'Xóa gói'}
+                {deleting ? 'Deleting...' : 'Delete Package'}
               </button>
             </>
           }
         >
           <div className="delete-warning">
-            Bạn có chắc chắn muốn xóa gói nạp <strong>"{deleteItem.name}"</strong>?
-            Hành động này sẽ xóa vĩnh viễn gói nạp khỏi hệ thống.
+            Are you sure you want to delete package <strong>"{deleteItem.name}"</strong>?
+            This action permanently removes it from the system.
           </div>
         </Modal>
       )}
