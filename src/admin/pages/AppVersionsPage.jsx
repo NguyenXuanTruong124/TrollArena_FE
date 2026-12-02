@@ -1,14 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, PencilSimple, Trash, X, ArrowClockwise, WarningCircle, LinkSimple, CheckCircle, DeviceMobile } from '@phosphor-icons/react'
+import { Plus, PencilSimple, Trash, X, ArrowClockwise, WarningCircle, LinkSimple, Desktop } from '@phosphor-icons/react'
 import { appVersionService } from '@/services'
 import { useToastContext } from '@/context/ToastContext'
 import './AppVersionsPage.css'
 
 const PLATFORMS = [
-  { value: 'all', label: 'All Platforms', icon: '🌐' },
-  { value: 'android', label: 'Android', icon: '🤖' },
-  { value: 'ios', label: 'iOS', icon: '🍎' },
-  { value: 'windows', label: 'Windows', icon: '💻' },
+  { value: 'windows', label: 'Windows (PC)', icon: '💻' },
 ]
 
 function StatusBadge({ status }) {
@@ -28,10 +25,10 @@ function StatusBadge({ status }) {
 
 function PlatformBadge({ platform }) {
   const p = platform?.toLowerCase()
-  if (p === 'android') return <span className="badge badge-success">🤖 Android</span>
-  if (p === 'ios') return <span className="badge badge-info">🍎 iOS</span>
-  if (p === 'windows') return <span className="badge badge-purple">💻 Windows</span>
-  return <span className="badge badge-muted">🌐 {platform || 'all'}</span>
+  if (!p || p === 'windows' || p === 'all') {
+    return <span className="badge badge-purple">💻 Windows (PC)</span>
+  }
+  return <span className="badge badge-muted">💻 {platform}</span>
 }
 
 export default function AppVersionsPage() {
@@ -44,8 +41,6 @@ export default function AppVersionsPage() {
   const [errorMsg, setErrorMsg] = useState(null)
 
   // Filters
-  const [componentFilter, setComponentFilter] = useState('all')
-  const [platformFilter, setPlatformFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
 
   // Modals
@@ -58,7 +53,7 @@ export default function AppVersionsPage() {
   // Form state
   const [form, setForm] = useState({
     component: 'client',
-    platform: 'all',
+    platform: 'windows',
     versionCode: '',
     isMandatoryUpdate: true,
     downloadUrl: '',
@@ -73,8 +68,6 @@ export default function AppVersionsPage() {
       const res = await appVersionService.getAppVersions({
         page,
         limit: 20,
-        component: componentFilter,
-        platform: platformFilter,
         status: statusFilter,
       })
 
@@ -97,7 +90,7 @@ export default function AppVersionsPage() {
     } finally {
       setLoading(false)
     }
-  }, [page, componentFilter, platformFilter, statusFilter])
+  }, [page, statusFilter])
 
   useEffect(() => {
     fetchVersions()
@@ -106,7 +99,7 @@ export default function AppVersionsPage() {
   function openAdd() {
     setForm({
       component: 'client',
-      platform: 'all',
+      platform: 'windows',
       versionCode: '',
       isMandatoryUpdate: true,
       downloadUrl: '',
@@ -120,7 +113,7 @@ export default function AppVersionsPage() {
   function openEdit(v) {
     setForm({
       component: v.component || 'client',
-      platform: v.platform || 'all',
+      platform: 'windows',
       versionCode: v.versionCode || v.version_code || '',
       isMandatoryUpdate: v.isMandatoryUpdate !== undefined ? v.isMandatoryUpdate : v.is_mandatory_update,
       downloadUrl: v.downloadUrl || v.download_url || '',
@@ -222,31 +215,6 @@ export default function AppVersionsPage() {
             <select
               className="form-select"
               style={{ width: 'auto', minWidth: 130 }}
-              value={componentFilter}
-              onChange={e => { setComponentFilter(e.target.value); setPage(1) }}
-            >
-              <option value="all">All Components</option>
-              <option value="client">Client</option>
-              <option value="launcher">Launcher</option>
-              <option value="server">Server</option>
-            </select>
-
-            <select
-              className="form-select"
-              style={{ width: 'auto', minWidth: 130 }}
-              value={platformFilter}
-              onChange={e => { setPlatformFilter(e.target.value); setPage(1) }}
-            >
-              <option value="all">All Platforms</option>
-              <option value="all">🌐 All</option>
-              <option value="android">🤖 Android</option>
-              <option value="ios">🍎 iOS</option>
-              <option value="windows">💻 Windows</option>
-            </select>
-
-            <select
-              className="form-select"
-              style={{ width: 'auto', minWidth: 130 }}
               value={statusFilter}
               onChange={e => { setStatusFilter(e.target.value); setPage(1) }}
             >
@@ -284,7 +252,7 @@ export default function AppVersionsPage() {
               ) : versions.length === 0 ? (
                 <tr>
                   <td colSpan={9} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-                    <DeviceMobile size={36} style={{ opacity: 0.4, marginBottom: 8 }} />
+                    <Desktop size={36} style={{ opacity: 0.4, marginBottom: 8 }} />
                     <div>No app versions found.</div>
                   </td>
                 </tr>
@@ -425,8 +393,6 @@ export default function AppVersionsPage() {
                     onChange={e => setForm(f => ({ ...f, component: e.target.value }))}
                   >
                     <option value="client">Client</option>
-                    <option value="launcher">Launcher</option>
-                    <option value="server">Server</option>
                   </select>
                 </div>
                 <div className="form-group">
@@ -473,7 +439,7 @@ export default function AppVersionsPage() {
                 <label className="form-label">Download URL</label>
                 <input
                   className="form-input"
-                  placeholder="https://storage.trollarena.com/builds/v1.0.1.apk"
+                  placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
                   value={form.downloadUrl}
                   onChange={e => setForm(f => ({ ...f, downloadUrl: e.target.value }))}
                   style={{ fontFamily: 'var(--mono)' }}
@@ -502,7 +468,7 @@ export default function AppVersionsPage() {
                 <textarea
                   className="form-textarea"
                   rows={3}
-                  placeholder="e.g. Added Ancient Arena map, fixed connection issues..."
+                  placeholder="e.g. Initial PC release, improved map lighting, fixed connection issues..."
                   value={form.releaseNotes}
                   onChange={e => setForm(f => ({ ...f, releaseNotes: e.target.value }))}
                 />
