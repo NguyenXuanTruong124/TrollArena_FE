@@ -1,11 +1,59 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Navbar from '@/components/Navbar'
+import appVersionService from '@/services/appVersionService'
 import './HomePage.css'
+
+const getSafeExternalUrl = (rawUrl) => {
+  if (typeof rawUrl !== 'string') return ''
+  const trimmed = rawUrl.trim()
+  if (!/^https?:\/\//i.test(trimmed)) return ''
+  return trimmed
+}
 
 export default function HomePage() {
   const [activeArsenalTab, setActiveArsenalTab] = useState('all') // 'all' | 'traps' | 'weapons'
   const [activeMapTab, setActiveMapTab] = useState('frozen') // 'frozen' | 'lava'
+  const [clientRelease, setClientRelease] = useState(null)
+  const [isLoadingRelease, setIsLoadingRelease] = useState(true)
+
+  useEffect(() => {
+    let isMounted = true
+
+    const fetchLatestClientRelease = async () => {
+      try {
+        const res = await appVersionService.checkUpdate({
+          component: 'client',
+          platform: 'windows',
+        })
+        if (!isMounted) return
+
+        const safeUrl = getSafeExternalUrl(res?.downloadUrl)
+        if (safeUrl) {
+          setClientRelease({
+            version: res?.latestVersion || '',
+            downloadUrl: safeUrl,
+            releaseNotes: res?.releaseNotes?.trim() || '',
+          })
+        } else {
+          setClientRelease(null)
+        }
+      } catch {
+        if (isMounted) {
+          setClientRelease(null)
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingRelease(false)
+        }
+      }
+    }
+
+    fetchLatestClientRelease()
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const scrollToSection = (id) => {
     const element = document.getElementById(id)
@@ -822,26 +870,58 @@ export default function HomePage() {
             </p>
 
             <div className="download-btn-group">
-              <a
-                href="/#download"
-                onClick={(e) => {
-                  e.preventDefault()
-                  alert('Thank you for your interest! The PC Client Launcher is currently in closed beta test.')
-                }}
-                className="btn-download-main"
-              >
-                <span className="btn-icon">📥</span>
-                <div>
-                  <div className="btn-main-text">Download Game for PC</div>
-                  <div className="btn-sub-text">Windows 10 / 11 64-bit • Direct3D 12</div>
-                </div>
-              </a>
+              {clientRelease?.downloadUrl ? (
+                <a
+                  href={clientRelease.downloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-download-main"
+                >
+                  <span className="btn-icon">📥</span>
+                  <div>
+                    <div className="btn-main-text">Download Game for PC</div>
+                    <div className="btn-sub-text">
+                      {clientRelease.version ? `v${clientRelease.version} • ` : ''}
+                      Windows 10 / 11 64-bit • Direct3D 12
+                    </div>
+                  </div>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    alert(
+                      isLoadingRelease
+                        ? 'Checking for the latest PC Client release. Please try again in a moment.'
+                        : 'The PC Client download is currently unavailable. Please check back later.'
+                    )
+                  }
+                  className="btn-download-main btn-download-unavailable"
+                >
+                  <span className="btn-icon">📥</span>
+                  <div>
+                    <div className="btn-main-text">
+                      {isLoadingRelease ? 'Checking Latest Build...' : 'Download Game for PC'}
+                    </div>
+                    <div className="btn-sub-text">Windows 10 / 11 64-bit • Direct3D 12</div>
+                  </div>
+                </button>
+              )}
 
               <Link to="/topup" className="btn-join-arena">
                 <span className="btn-icon">⚡</span>
                 <span>Join the Arena Now</span>
               </Link>
             </div>
+
+            {clientRelease?.releaseNotes && (
+              <div className="download-release-notes">
+                <span className="download-release-label">
+                  {clientRelease.version ? `Release v${clientRelease.version}:` : 'Release Notes:'}
+                </span>{' '}
+                {clientRelease.releaseNotes}
+              </div>
+            )}
 
             <div className="system-req-hint">
               <span>🖥️ System Requirements:</span> Intel Core i5 / AMD Ryzen 3 or higher • 8 GB RAM • GTX 1050 / RX 560 or better • Keyboard &amp; Mouse
