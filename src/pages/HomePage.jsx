@@ -20,7 +20,6 @@ export default function HomePage() {
       id: 'snow-trap',
       name: 'Snow Trap',
       category: 'Trap',
-      icon: '❄️',
       color: '#38bdf8',
       desc: 'Placed secretly on the ground; opponents who step on it become stunned and suffer burst damage.',
       badge: 'Ground Hazard',
@@ -29,19 +28,9 @@ export default function HomePage() {
       id: 'banana-peel',
       name: 'Banana Peel',
       category: 'Trap',
-      icon: '🍌',
       color: '#facc15',
       desc: 'Placed on a path; causes trailing opponents to slip, fall, and lose their momentum and balance.',
       badge: 'Slippery Trap',
-    },
-    {
-      id: 'fake-gift',
-      name: 'Fake Gift',
-      category: 'Trap',
-      icon: '🎁',
-      color: '#f43f5e',
-      desc: 'A trapped gift box that detonates in a sudden explosion when an opponent approaches or interacts with it.',
-      badge: 'Explosive Ambush',
     },
   ]
 
@@ -50,7 +39,6 @@ export default function HomePage() {
       id: 'ice-gun',
       name: 'Ice Gun',
       category: 'Weapon',
-      icon: '🔫',
       color: '#06b6d4',
       desc: 'Fires ice projectiles that create frosty barriers, deal damage, and slow down opponents.',
       badge: 'Crowd Control',
@@ -59,7 +47,6 @@ export default function HomePage() {
       id: 'flamethrower',
       name: 'Flamethrower',
       category: 'Weapon',
-      icon: '🔥',
       color: '#f97316',
       desc: 'Emits a wide-range flame cone that burns opponents over time and continuously drains their HP.',
       badge: 'Area Damage',
@@ -68,7 +55,6 @@ export default function HomePage() {
       id: 'christmas-bomb',
       name: 'Christmas Bomb',
       category: 'Weapon',
-      icon: '💣',
       color: '#ef4444',
       desc: 'Thrown to create a large-scale festive explosion that blasts and hinders nearby opponents.',
       badge: 'Burst Explosive',
@@ -77,7 +63,6 @@ export default function HomePage() {
       id: 'boxing-glove',
       name: 'Boxing Glove',
       category: 'Weapon',
-      icon: '🥊',
       color: '#ec4899',
       desc: 'A spring-loaded melee punch that knocks opponents backward across the map.',
       badge: 'Melee Knockback',
@@ -86,7 +71,6 @@ export default function HomePage() {
       id: 'thunder',
       name: 'Thunder Strike',
       category: 'Tool',
-      icon: '⚡',
       color: '#eab308',
       desc: 'Summons a lightning strike that hits all players across the entire map, causing them to lose HP.',
       badge: 'Global Attack',
@@ -95,7 +79,6 @@ export default function HomePage() {
       id: 'magnet',
       name: 'Gift Magnet',
       category: 'Tool',
-      icon: '🧲',
       color: '#a855f7',
       desc: 'Generates a magnetic field attracting all nearby scattered gifts straight into your inventory from afar.',
       badge: 'Utility Pull',
@@ -104,7 +87,6 @@ export default function HomePage() {
       id: 'speed-up',
       name: 'Speed Up',
       category: 'Tool',
-      icon: '👟',
       color: '#10b981',
       desc: 'Provides a temporary surge in movement and sprinting speed to outrun pursuers.',
       badge: 'Mobility Buff',
@@ -113,7 +95,6 @@ export default function HomePage() {
       id: 'shield',
       name: 'Protective Shield',
       category: 'Tool',
-      icon: '🛡️',
       color: '#6366f1',
       desc: 'Deploys an invulnerability barrier shielding you from incoming hostile attacks and traps.',
       badge: 'Defense Barrier',
@@ -524,30 +505,38 @@ export default function HomePage() {
               className={`filter-btn ${activeArsenalTab === 'traps' ? 'active' : ''}`}
               onClick={() => setActiveArsenalTab('traps')}
             >
-              🪤 Traps ({traps.length})
+              Traps ({traps.length})
             </button>
             <button
               type="button"
               className={`filter-btn ${activeArsenalTab === 'weapons' ? 'active' : ''}`}
               onClick={() => setActiveArsenalTab('weapons')}
             >
-              ⚔️ Weapons &amp; Tools ({weapons.length})
+              Weapons &amp; Tools ({weapons.length})
             </button>
           </div>
 
           {/* Arsenal Cards Grid */}
           <div className="arsenal-grid">
             {displayedArsenal.map((item) => (
-              <div key={item.id} className="arsenal-card">
+              <div
+                key={item.id}
+                className="arsenal-card"
+                style={{ '--item-accent': item.color }}
+              >
                 <div className="arsenal-card-top">
-                  <div className="item-icon-circle" style={{ borderColor: item.color, boxShadow: `0 0 20px ${item.color}33` }}>
-                    <span className="item-icon">{item.icon}</span>
-                  </div>
-                  <span className="item-badge" style={{ color: item.color, background: `${item.color}18`, borderColor: `${item.color}40` }}>
+                  <h3 className="item-title">{item.name}</h3>
+                  <span
+                    className="item-badge"
+                    style={{
+                      color: item.color,
+                      background: `${item.color}18`,
+                      borderColor: `${item.color}40`,
+                    }}
+                  >
                     {item.badge}
                   </span>
                 </div>
-                <h3 className="item-title">{item.name}</h3>
                 <span className="item-category-label">{item.category} • Press Q or E</span>
                 <p className="item-desc">{item.desc}</p>
               </div>
