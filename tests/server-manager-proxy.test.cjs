@@ -64,6 +64,15 @@ test('invalid worker action is rejected and is never sent to the agent',()=>fixt
   const response=await request('/jobs',{method:'POST',headers:{Authorization:'Bearer admin','Content-Type':'application/json'},body:JSON.stringify({target:'BE',action:'RunShell'})});
   assert.equal(response.status,400);assert.equal(calls.length,1);
 }));
+
+test('backend configuration requires admin and token is excluded from audit',()=>fixture(async({request,calls,audits})=>{
+  const input={target:'GAME',action:'SaveBackendConfig',backendUrl:'http://127.0.0.1:3000',serverToken:'private_test_token'};
+  const headers={'Content-Type':'application/json',Authorization:'Bearer player'};
+  assert.equal((await request('/jobs',{method:'POST',headers,body:JSON.stringify(input)})).status,403);
+  assert.equal((await request('/jobs',{method:'POST',headers:{...headers,Authorization:'Bearer admin'},body:JSON.stringify(input)})).status,202);
+  assert.equal(JSON.parse(calls.at(-1).init.body).serverToken,input.serverToken);
+  assert.equal(JSON.stringify(audits).includes(input.serverToken),false);
+}));
 test('ZIP response is streamed after auth and includes its original media type',()=>fixture(async({request})=>{
   const response=await request('/client-builds/build-abc/download',{headers:{Authorization:'Bearer admin'}});
   assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'application/zip');

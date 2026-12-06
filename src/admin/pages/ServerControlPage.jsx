@@ -19,6 +19,9 @@ export default function ServerControlPage() {
   const [branches, setBranches] = useState({})
   const [selected, setSelected] = useState({ GAME: 'develop', CLIENT: 'develop', BE: 'develop', FE: 'develop' })
   const [duration, setDuration] = useState(720)
+  const [backendUrl, setBackendUrl] = useState('')
+  const [serverToken, setServerToken] = useState('')
+  const [backendDirty, setBackendDirty] = useState(false)
   const [envApp, setEnvApp] = useState('BE')
   const [envText, setEnvText] = useState('')
   const [showEnv, setShowEnv] = useState(false)
@@ -32,6 +35,9 @@ export default function ServerControlPage() {
   const terminalHandled = useRef(null)
   const envSaveJob = useRef(null)
   const busy = submitting || running(job) || Boolean(overview?.active)
+  useEffect(() => {
+    if (!backendDirty && overview?.gameBackend) setBackendUrl(overview.gameBackend.backendUrl || overview.gameBackend.activeBackendUrl || '')
+  }, [overview?.gameBackend, backendDirty])
 
   const refresh = useCallback(async () => {
     if (!alive.current) return
@@ -85,6 +91,9 @@ export default function ServerControlPage() {
           if (value.id === envSaveJob.current && value.status === 'Completed') {
             setEnvDirty(false)
             envSaveJob.current = null
+          }
+          if (value.action === 'SaveBackendConfig' && value.status === 'Completed') {
+            setBackendDirty(false); setServerToken('')
           }
           setNotice(value.status === 'Completed' ? 'Tác vụ đã hoàn tất.' : '')
           if (value.status === 'Failed') setError(value.message || 'Tác vụ thất bại. Xem log bên dưới.')
@@ -222,6 +231,17 @@ export default function ServerControlPage() {
         </>}
       </div>
       <p className="sc-help">{tab === 'GAME' ? 'Build xong, chọn Deploy ở danh sách phiên bản để áp dụng. Cần chờ các phòng kết thúc trước khi cập nhật server.' : 'Bản Release và ZIP được lưu trên VM. Dùng nút Tải ZIP để tải bản game hoàn chỉnh.'}</p>
+    </div>}
+
+    {tab === 'GAME' && <div className="sc-panel"><h2>Kết nối GameServer với Backend</h2>
+      <form onSubmit={(e) => { e.preventDefault(); submit({ target: 'GAME', action: 'SaveBackendConfig', backendUrl, serverToken }, 'Lưu cấu hình và khởi động lại Backend? Chỉ thực hiện khi không còn phòng đang mở.') }}>
+        <div className="sc-actions">
+          <label>Backend URL<input type="url" value={backendUrl} placeholder="http://127.0.0.1:3000" required disabled={busy} onChange={(e) => { setBackendUrl(e.target.value); setBackendDirty(true) }} /></label>
+          <label>Server Token<input type="password" value={serverToken} autoComplete="new-password" maxLength={512} placeholder={overview?.gameBackend?.tokenConfigured ? 'Đã có token · để trống để giữ nguyên' : 'Nhập Server Token'} disabled={busy} onChange={(e) => { setServerToken(e.target.value); setBackendDirty(true) }} /></label>
+          <button className="btn btn-primary" disabled={busy || !overview?.gameBackend || Boolean(overview?.rooms?.length) || Boolean(overview?.relay?.connections)}>Lưu và áp dụng</button>
+        </div>
+      </form>
+      <p className="sc-help">Đang dùng: {overview?.gameBackend?.activeBackendUrl || 'Chưa tải'}{overview?.gameBackend?.pending ? ' · Có cấu hình chưa áp dụng' : ''}. Áp dụng sẽ khởi động lại BE; phòng mới tự nhận URL và token qua ServerBootstrap. Không cần build lại Unity.</p>
     </div>}
 
     {tab === 'GAME' && <div className="sc-panel"><h2>Phiên bản và backup trên VM</h2><div className="sc-table">

@@ -3,7 +3,7 @@
 // and administrator permissions. This module exposes no HTTP endpoint.
 const ACTIONS = {
   CLIENT: ['Branches', 'Build'],
-  GAME: ['Branches', 'Build', 'Deploy', 'Backup', 'Rollback', 'Probe'],
+  GAME: ['Branches', 'Build', 'Deploy', 'Backup', 'Rollback', 'Probe', 'SaveBackendConfig'],
   BE: ['Branches', 'Deploy', 'Rollback', 'Status', 'SaveEnv'],
   FE: ['Branches', 'Deploy', 'Rollback', 'Status', 'SaveEnv'],
 };
@@ -53,6 +53,13 @@ class ManagerAgentClient {
         !ACTIONS[input.target].includes(input.action)) throw new Error('Invalid job');
     const body = {target: input.target, action: input.action};
     const {target, action} = body;
+    if (action === 'SaveBackendConfig') {
+      this.requireEnvironmentAccess();
+      if (typeof input.backendUrl !== 'string' || input.backendUrl.length > 2048 ||
+          typeof (input.serverToken ?? '') !== 'string' || (input.serverToken || '').length > 512) throw new Error('Invalid backend config');
+      body.backendUrl = input.backendUrl;
+      body.serverToken = input.serverToken || '';
+    }
     if (action === 'Build' || (action === 'Deploy' && target !== 'GAME')) {
       valid(input.branch, /^[a-zA-Z0-9][a-zA-Z0-9._/-]{0,150}$/, 'branch');
       if (input.branch.includes('..')) throw new Error('Invalid branch');
