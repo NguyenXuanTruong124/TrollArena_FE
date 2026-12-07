@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import {
   Plus,
   PencilSimple,
@@ -87,7 +88,7 @@ export default function CategoriesPage() {
     } catch (err) {
       console.error('Error loading categories:', err.message)
       setCategories([])
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load categories. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -138,7 +139,7 @@ export default function CategoriesPage() {
       fetchCategories()
     } catch (err) {
       toast.error(
-        err.response?.data?.message || err.message || 'Failed to update category status'
+        getFriendlyErrorMessage(err, 'Failed to update category status.')
       )
     }
   }
@@ -170,7 +171,7 @@ export default function CategoriesPage() {
       setEditItem(null)
       fetchCategories()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to save category')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to save category.'))
     } finally {
       setSaving(false)
     }

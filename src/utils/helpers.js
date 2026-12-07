@@ -36,3 +36,44 @@ export const debounce = (fn, delay = 300) => {
     timer = setTimeout(() => fn(...args), delay)
   }
 }
+
+/**
+ * getFriendlyErrorMessage - sanitize API / Axios errors into user-friendly English text
+ * @param {any} err
+ * @param {string} fallback
+ */
+export const getFriendlyErrorMessage = (err, fallback = 'Something went wrong. Please try again.') => {
+  if (!err) return fallback
+
+  if (!err.response) {
+    if (err.isAxiosError || err.code === 'ERR_NETWORK' || err.code === 'ECONNABORTED') {
+      return 'Unable to connect to the server. Please check your internet connection and try again.'
+    }
+    return fallback
+  }
+
+  const status = err.response.status
+  if (status >= 500) {
+    return fallback
+  }
+
+  if (status >= 400 && status < 500) {
+    const rawMsg = err.response.data?.message
+    let candidate = ''
+
+    if (Array.isArray(rawMsg)) {
+      candidate = rawMsg.filter((item) => typeof item === 'string' && item.trim()).join(', ').trim()
+    } else if (typeof rawMsg === 'string') {
+      candidate = rawMsg.trim()
+    }
+
+    if (
+      candidate &&
+      !/prisma|econnrefused|enotfound|sqlstate|syntax error/i.test(candidate)
+    ) {
+      return candidate
+    }
+  }
+
+  return fallback
+}

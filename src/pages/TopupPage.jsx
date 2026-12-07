@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import Navbar from '@/components/Navbar'
 import paymentService from '@/services/paymentService'
 import authService from '@/services/authService'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './TopupPage.css'
 
 export default function TopupPage() {
@@ -192,16 +193,11 @@ export default function TopupPage() {
         setCountdown(600) // Reset 10 minutes
         setIsPaidSuccess(false)
       } else {
-        throw new Error(res?.message || 'Did not receive payment data from PayOS gateway.')
+        setError('Payment initiation failed. Please try again.')
       }
     } catch (err) {
       console.error('Payment initiation error:', err)
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        'Payment initiation failed. Please try again.'
-      setError(msg)
+      setError(getFriendlyErrorMessage(err, 'Payment initiation failed. Please try again.'))
     } finally {
       setSubmitting(false)
     }

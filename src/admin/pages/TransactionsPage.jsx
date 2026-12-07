@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import {
   MagnifyingGlass, Eye, CaretUp, CaretDown,
   ArrowClockwise, WarningCircle, X
@@ -116,7 +117,7 @@ export default function TransactionsPage() {
       setPayments([])
       setTotal(0)
       setTotalPages(1)
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load transactions. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -148,7 +149,7 @@ export default function TransactionsPage() {
       setPurchases([])
       setPTotal(0)
       setPTotalPages(1)
-      setPErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setPErrorMsg(getFriendlyErrorMessage(err, 'Unable to load shop purchases. Please try again.'))
     } finally {
       setPLoading(false)
     }

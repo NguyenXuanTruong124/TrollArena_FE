@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import {
   MagnifyingGlass,
   Prohibit, CheckCircle, Eye,
@@ -95,7 +96,7 @@ export default function UsersPage() {
       setUsers([])
       setTotal(0)
       setTotalPages(1)
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load users. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -137,7 +138,7 @@ export default function UsersPage() {
           : `Disabled account @${user.username}`
       )
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to update status')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to update user status.'))
     }
   }
 

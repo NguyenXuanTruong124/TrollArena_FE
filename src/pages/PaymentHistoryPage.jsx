@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Navbar from '@/components/Navbar'
 import paymentService from '@/services/paymentService'
 import authService from '@/services/authService'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './PaymentHistoryPage.css'
 
 const SKIN_DISPLAY_NAMES = {
@@ -69,11 +70,7 @@ export default function PaymentHistoryPage() {
       setTimeout(() => setCancelSuccessMsg(''), 4000)
     } catch (err) {
       console.error('Cancel order error:', err)
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        'Unable to cancel order. Please try again.'
-      setError(msg)
+      setError(getFriendlyErrorMessage(err, 'Unable to cancel order. Please try again.'))
     } finally {
       setCancellingCode(null)
     }
@@ -98,12 +95,7 @@ export default function PaymentHistoryPage() {
       }
     } catch (err) {
       console.error('Failed to load payment history:', err)
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        'Failed to load transaction history. Please try again.'
-      setError(msg)
+      setError(getFriendlyErrorMessage(err, 'Failed to load transaction history. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -128,12 +120,7 @@ export default function PaymentHistoryPage() {
       }
     } catch (err) {
       console.error('Failed to load shop purchases:', err)
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        'Failed to load shop purchase history. Please try again.'
-      setPurchaseError(msg)
+      setPurchaseError(getFriendlyErrorMessage(err, 'Failed to load shop purchase history. Please try again.'))
     } finally {
       setPurchaseLoading(false)
     }

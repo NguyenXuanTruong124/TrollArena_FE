@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import {
   MagnifyingGlass,
   Eye,
@@ -77,7 +78,7 @@ export default function MatchesPage() {
       setMatches([])
       setTotal(0)
       setTotalPages(1)
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load match history. Please try again.'))
     } finally {
       setLoading(false)
     }

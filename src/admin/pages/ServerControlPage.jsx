@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import manager from '@/services/serverManagerService'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './ServerControlPage.css'
 
 const names = { OVERVIEW: 'Tổng quan', GAME: 'GameServer', CLIENT: 'Game Client', BE: 'Backend', FE: 'Frontend', ENV: 'Cấu hình .env' }
 const running = (job) => ['Queued', 'Running'].includes(job?.status)
 const short = (value) => value?.slice(0, 12) || '—'
-const errorText = (error) => error.response?.data?.message || error.message || 'Không kết nối được dịch vụ quản lý.'
+const errorText = (error) => getFriendlyErrorMessage(error, 'Unable to connect to the server manager. Please try again.')
 
 export default function ServerControlPage() {
   const [tab, setTab] = useState('OVERVIEW')

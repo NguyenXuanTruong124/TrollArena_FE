@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import {
   Plus,
   PencilSimple,
@@ -95,7 +96,7 @@ export default function GemPackagesPage() {
     } catch (err) {
       console.error('Error loading gem packages:', err.message)
       setPackages([])
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load gem packages. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -163,7 +164,7 @@ export default function GemPackagesPage() {
       setEditItem(null)
       fetchPackages()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Action failed')
+      toast.error(getFriendlyErrorMessage(err, 'Action failed. Please try again.'))
     } finally {
       setSaving(false)
     }
@@ -175,7 +176,7 @@ export default function GemPackagesPage() {
       toast.success(`${pkg.is_active ? 'Hidden' : 'Activated'} package "${pkg.name}"`)
       fetchPackages()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to change status')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to update package status.'))
     }
   }
 
@@ -188,7 +189,7 @@ export default function GemPackagesPage() {
       setDeleteItem(null)
       fetchPackages()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to delete package')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to delete gem package.'))
     } finally {
       setDeleting(false)
     }

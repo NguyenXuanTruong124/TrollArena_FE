@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Plus, PencilSimple, Trash, MagnifyingGlass, X, ArrowClockwise, WarningCircle } from '@phosphor-icons/react'
 import { mapService } from '@/services'
 import { useToastContext } from '@/context/ToastContext'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './MapsPage.css'
 
 
@@ -53,7 +54,7 @@ export default function MapsPage() {
     } catch (err) {
       console.error('Error loading maps:', err.message)
       setMaps([])
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load maps. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -112,7 +113,7 @@ export default function MapsPage() {
       setShowModal(false)
       fetchMaps()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to save map')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to save map.'))
     } finally {
       setSaving(false)
     }

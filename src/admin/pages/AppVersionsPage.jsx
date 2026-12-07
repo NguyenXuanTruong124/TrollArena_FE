@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Plus, PencilSimple, Trash, X, ArrowClockwise, WarningCircle, LinkSimple, Desktop } from '@phosphor-icons/react'
 import { appVersionService } from '@/services'
 import { useToastContext } from '@/context/ToastContext'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './AppVersionsPage.css'
 
 const PLATFORMS = [
@@ -86,7 +87,7 @@ export default function AppVersionsPage() {
       console.error('Error loading app versions:', err.message)
       setVersions([])
       setTotal(0)
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load app versions. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -158,7 +159,7 @@ export default function AppVersionsPage() {
       setShowModal(false)
       fetchVersions()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to save version')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to save version. Please try again.'))
     } finally {
       setSaving(false)
     }
@@ -173,7 +174,7 @@ export default function AppVersionsPage() {
       setDeleteItem(null)
       fetchVersions()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to delete version')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to delete version. Please try again.'))
     } finally {
       setDeleting(false)
     }

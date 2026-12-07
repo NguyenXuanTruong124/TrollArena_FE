@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useLocation, Link } from 'react-router-dom'
 import authService from '@/services/authService'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './LoginPage.css'
 
 export default function LoginPage() {
@@ -60,12 +61,7 @@ export default function LoginPage() {
       const targetDestination = from || (user?.role === 'admin' ? '/admin' : '/topup')
       navigate(targetDestination, { replace: true })
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        'Login failed. Please check your credentials.'
-      setError(msg)
+      setError(getFriendlyErrorMessage(err, 'Login failed. Please check your credentials.'))
       triggerShake()
     } finally {
       setLoading(false)

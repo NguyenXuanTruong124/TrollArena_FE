@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Plus, PencilSimple, Trash, MagnifyingGlass, X, Eye, EyeSlash, WarningCircle, ArrowClockwise } from '@phosphor-icons/react'
 import { itemService, categoryService } from '@/services'
 import { useToastContext } from '@/context/ToastContext'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './ItemsPage.css'
 
 const PAGE_SIZE = 10
@@ -68,7 +69,7 @@ export default function ItemsPage() {
     } catch (err) {
       console.error('Error loading items:', err.message)
       setItems([])
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load items. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -156,7 +157,7 @@ export default function ItemsPage() {
       setShowModal(false)
       fetchItems()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to save item')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to save item.'))
     } finally {
       setSaving(false)
     }
@@ -168,7 +169,7 @@ export default function ItemsPage() {
       toast.success(`Disabled item "${item.name}"`)
       fetchItems()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to disable item')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to disable item.'))
     }
     setDeleteItem(null)
   }
@@ -185,7 +186,7 @@ export default function ItemsPage() {
       )
       fetchItems()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to update status')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to update item status.'))
     }
   }
 
