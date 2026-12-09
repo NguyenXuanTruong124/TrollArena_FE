@@ -36,7 +36,7 @@ export default function MatchesPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [sortOrder, setSortOrder] = useState('desc') // 'desc' (Newest first) | 'asc' (Oldest first)
+  const [sortOrder, setSortOrder] = useState('desc')
   const [page, setPage] = useState(1)
   const [matches, setMatches] = useState([])
   const [total, setTotal] = useState(0)
@@ -88,17 +88,15 @@ export default function MatchesPage() {
     fetchMatches()
   }, [fetchMatches])
 
-  // Helper tìm winner
   const getWinner = (match) => {
     if (match.status !== 'completed' || !match.match_players?.length) return null
     const top = [...match.match_players].sort((a, b) => (b.score || 0) - (a.score || 0))[0]
     return top?.users?.display_name || top?.users?.username || null
   }
 
-  // Tính thời lượng trận
   const calcDuration = (start, end) => {
     if (!start) return '—'
-    if (!end) return null // Đang live
+    if (!end) return null
     const diff = Math.floor((new Date(end) - new Date(start)) / 1000)
     if (diff < 0) return '—'
     const m = Math.floor(diff / 60)
@@ -106,7 +104,6 @@ export default function MatchesPage() {
     return `${m}:${String(s).padStart(2, '0')}`
   }
 
-  // Định dạng ngày giờ chi tiết & thời gian tương đối
   const formatDateTime = (dateStr) => {
     if (!dateStr) return { date: '—', time: '—', relative: '' }
     const d = new Date(dateStr)
@@ -374,7 +371,6 @@ export default function MatchesPage() {
         </div>
       </div>
 
-      {/* Match Detail Modal */}
       {selected && (
         <div
           className="modal-overlay"

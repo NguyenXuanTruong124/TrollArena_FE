@@ -35,8 +35,6 @@ function Modal({ title, onClose, children, footer }) {
   }
 
   const handleMouseUp = (e) => {
-    // Only close if BOTH mousedown AND mouseup occurred directly on the backdrop overlay
-    // Prevents accidental modal close when dragging mouse to select text or pasting from clipboard
     if (isMouseDownOnBackdrop.current && e.target === e.currentTarget) {
       onClose()
     }
@@ -67,7 +65,7 @@ export default function CategoriesPage() {
   const toast = useToastContext()
   const [categories, setCategories] = useState([])
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'active' | 'inactive'
+  const [statusFilter, setStatusFilter] = useState('all')
   const [showAdd, setShowAdd] = useState(false)
   const [editItem, setEditItem] = useState(null)
   const [form, setForm] = useState({ name: '', description: '', isActive: true })
@@ -207,7 +205,6 @@ export default function CategoriesPage() {
             <span className="table-title">Category List</span>
             <span className="table-count">{filtered.length}</span>
 
-            {/* Filter Tabs */}
             <div className="category-status-tabs">
               <button
                 type="button"
@@ -316,7 +313,6 @@ export default function CategoriesPage() {
         </div>
       </div>
 
-      {/* Add Modal */}
       {showAdd && (
         <Modal
           title="Add Category"
@@ -376,7 +372,6 @@ export default function CategoriesPage() {
         </Modal>
       )}
 
-      {/* Edit Modal */}
       {editItem && (
         <Modal
           title="Edit Category"

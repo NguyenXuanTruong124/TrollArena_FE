@@ -10,13 +10,11 @@ export default function ProfilePage() {
   const [user, setUser] = useState(authService.getCurrentUser())
   const [loading, setLoading] = useState(true)
 
-  // Edit display name state
   const [displayName, setDisplayName] = useState('')
   const [savingProfile, setSavingProfile] = useState(false)
   const [profileMsg, setProfileMsg] = useState('')
   const [profileErr, setProfileErr] = useState('')
 
-  // Change password state
   const [pwdForm, setPwdForm] = useState({
     oldPassword: '',
     newPassword: '',
@@ -171,7 +169,6 @@ export default function ProfilePage() {
           <div className="ta-profile-loading">Loading your profile...</div>
         ) : (
           <div className="ta-profile-grid">
-            {/* Left column: Account Overview + Update Display Name */}
             <section className="ta-profile-card">
               <div className="ta-profile-card-head">
                 <div className="ta-profile-avatar-circle">
@@ -246,7 +243,6 @@ export default function ProfilePage() {
               </form>
             </section>
 
-            {/* Right column: Change Password */}
             <section className="ta-profile-card">
               <div className="ta-section-title">
                 <h2>🔒 Change Password</h2>

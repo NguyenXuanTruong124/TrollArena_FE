@@ -214,7 +214,6 @@ export default function ItemsPage() {
         </div>
       )}
 
-      {/* Filters */}
       <div className="items-filter-bar">
         <div className="tabs">
           <button
@@ -408,7 +407,6 @@ export default function ItemsPage() {
         </div>
       </div>
 
-      {/* Add/Edit Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal" style={{ maxWidth: 500 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
@@ -499,7 +497,6 @@ export default function ItemsPage() {
         </div>
       )}
 
-      {/* Disable Modal */}
       {deleteItem && (
         <div className="modal-overlay" onClick={() => setDeleteItem(null)}>
           <div className="modal" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()} role="dialog">

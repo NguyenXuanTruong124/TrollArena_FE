@@ -28,7 +28,6 @@ function App() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // Xử lý tự động đăng nhập khi mở web từ Game qua SSO ticket
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const ticket = params.get('ticket') || params.get('sso_ticket')
@@ -58,7 +57,6 @@ function App() {
 
   return (
     <Routes>
-      {/* Trang Game & Người chơi */}
       <Route path="/" element={<HomePage />} />
       <Route path="/home" element={<HomePage />} />
       <Route path="/topup" element={<TopupPage />} />
@@ -68,12 +66,10 @@ function App() {
       <Route path="/profile" element={<ProfilePage />} />
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Trang kết quả thanh toán PayOS */}
       <Route path="/payment/success" element={<PaymentSuccessPage />} />
       <Route path="/successfulpayment" element={<PaymentSuccessPage />} />
       <Route path="/payment/cancel" element={<PaymentCancelPage />} />
 
-      {/* Admin routes — yêu cầu đăng nhập và đúng quyền admin */}
       <Route
         path="/admin"
         element={
@@ -92,7 +88,6 @@ function App() {
         <Route path="app-versions" element={<AppVersionsPage />} />
         <Route path="maps" element={<MapsPage />} />
         <Route path="gem-packages" element={<GemPackagesPage />} />
-        {/* Catch-all: redirect to dashboard */}
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>

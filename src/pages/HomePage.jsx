@@ -12,8 +12,8 @@ const getSafeExternalUrl = (rawUrl) => {
 }
 
 export default function HomePage() {
-  const [activeArsenalTab, setActiveArsenalTab] = useState('all') // 'all' | 'traps' | 'weapons'
-  const [activeMapTab, setActiveMapTab] = useState('frozen') // 'frozen' | 'lava'
+  const [activeArsenalTab, setActiveArsenalTab] = useState('all')
+  const [activeMapTab, setActiveMapTab] = useState('frozen')
   const [clientRelease, setClientRelease] = useState(null)
   const [isLoadingRelease, setIsLoadingRelease] = useState(true)
 
@@ -62,7 +62,6 @@ export default function HomePage() {
     }
   }
 
-  // Arsenal Data
   const traps = [
     {
       id: 'snow-trap',
@@ -160,9 +159,6 @@ export default function HomePage() {
     <div className="home-page">
       <Navbar />
 
-      {/* ─────────────────────────────────────────────────────────────
-          1. Hero Section (Priority 1 – Mandatory)
-      ───────────────────────────────────────────────────────────── */}
       <section className="home-hero">
         <div className="hero-glow-1" />
         <div className="hero-glow-2" />
@@ -205,7 +201,6 @@ export default function HomePage() {
             </button>
           </div>
 
-          {/* Quick Specifications Pill Bar */}
           <div className="hero-stats">
             <div className="stat-card">
               <div className="stat-number">2 – 4</div>
@@ -230,9 +225,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          2. About the Game (Priority 2 – Mandatory)
-      ───────────────────────────────────────────────────────────── */}
       <section id="about" className="home-section about-section">
         <div className="section-container">
           <div className="section-header">
@@ -244,7 +236,6 @@ export default function HomePage() {
           </div>
 
           <div className="about-grid">
-            {/* Story Card */}
             <div className="story-card">
               <div className="story-badge">❄️ STORY &amp; SETTING</div>
               <h3 className="story-title">The Blizzard on Christmas Eve</h3>
@@ -283,7 +274,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Game Specifications Matrix */}
             <div className="specs-card">
               <div className="specs-header">
                 <span className="specs-badge">⚙️ GAME SPECIFICATIONS</span>
@@ -325,9 +315,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          3. Gameplay Features (Priority 3 – Mandatory)
-      ───────────────────────────────────────────────────────────── */}
       <section id="gameplay" className="home-section gameplay-section">
         <div className="section-container">
           <div className="section-header">
@@ -338,7 +325,6 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Game Modes */}
           <div className="modes-grid">
             <div className="mode-card ffa-mode">
               <div className="mode-header">
@@ -375,7 +361,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Core Mechanics */}
           <div className="mechanics-wrap">
             <h3 className="sub-heading">Key Core Mechanics</h3>
             <div className="mechanics-grid">
@@ -416,9 +401,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          4. Maps (Priority 4 – Highly Recommended)
-      ───────────────────────────────────────────────────────────── */}
       <section id="maps" className="home-section maps-section">
         <div className="section-container">
           <div className="section-header">
@@ -429,7 +411,6 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Map Tabs */}
           <div className="map-tabs">
             <button
               type="button"
@@ -447,7 +428,6 @@ export default function HomePage() {
             </button>
           </div>
 
-          {/* Main Map View */}
           {activeMapTab === 'frozen' ? (
             <div className="map-detail-card">
               <div className="map-banner frozen-banner">
@@ -525,9 +505,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          5. Traps and Weapons (Priority 5 – Recommended)
-      ───────────────────────────────────────────────────────────── */}
       <section id="arsenal" className="home-section arsenal-section">
         <div className="section-container">
           <div className="section-header">
@@ -539,7 +516,6 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Filter Tabs */}
           <div className="arsenal-filter">
             <button
               type="button"
@@ -564,7 +540,6 @@ export default function HomePage() {
             </button>
           </div>
 
-          {/* Arsenal Cards Grid */}
           <div className="arsenal-grid">
             {displayedArsenal.map((item) => (
               <div
@@ -593,9 +568,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          IMAGE RECREATION: Official Gems Top-Up Banner (Translated to English)
-      ───────────────────────────────────────────────────────────── */}
       <section className="home-section topup-cta-section">
         <div className="section-container">
           <div className="topup-cta-box">
@@ -607,7 +579,6 @@ export default function HomePage() {
                 Gems are credited directly to your character's in-game wallet within seconds of completed transaction.
               </p>
 
-              {/* 3 Steps matching the image */}
               <div className="cta-steps-mini">
                 <div className="mini-step">
                   <span className="mini-num">1</span>
@@ -625,7 +596,6 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* CTA Action Buttons matching the image */}
               <div className="cta-btn-wrap">
                 <Link to="/topup" className="cta-action-btn">
                   <span>🚀 Top Up Gems Now</span>
@@ -640,9 +610,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          6. How to Play + Controls & Match Loop (Priority 6 – Mandatory)
-      ───────────────────────────────────────────────────────────── */}
       <section id="how-to-play" className="home-section controls-section">
         <div className="section-container">
           <div className="section-header">
@@ -654,7 +621,6 @@ export default function HomePage() {
           </div>
 
           <div className="controls-grid">
-            {/* Keyboard / Controls Card */}
             <div className="controls-card">
               <h3 className="controls-card-title">⌨️ PC Controls (Keyboard &amp; Mouse)</h3>
               <div className="keys-list">
@@ -698,7 +664,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Match Loop: 5 Basic Steps */}
             <div className="loop-card">
               <h3 className="controls-card-title">🔄 Match Loop (5 Basic Steps)</h3>
               <div className="loop-steps">
@@ -747,9 +712,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          7. Shop & Customization (Priority 7)
-      ───────────────────────────────────────────────────────────── */}
       <section id="shop" className="home-section shop-section">
         <div className="section-container">
           <div className="section-header">
@@ -786,7 +748,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Fair Play Commitment Banner */}
           <div className="fair-play-box">
             <div className="fair-play-icon">⚖️</div>
             <div className="fair-play-content">
@@ -800,9 +761,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          8. Rewards & Currency (Priority 8 – Additional Section)
-      ───────────────────────────────────────────────────────────── */}
       <section id="currency" className="home-section currency-section">
         <div className="section-container">
           <div className="section-header">
@@ -814,7 +772,6 @@ export default function HomePage() {
           </div>
 
           <div className="currency-grid">
-            {/* Gold Coins */}
             <div className="currency-card gold-card">
               <div className="currency-card-top">
                 <span className="currency-symbol">🪙</span>
@@ -832,7 +789,6 @@ export default function HomePage() {
               </ul>
             </div>
 
-            {/* Gems */}
             <div className="currency-card gems-card">
               <div className="currency-card-top">
                 <span className="currency-symbol">💎</span>
@@ -857,9 +813,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          Download Game for PC (CTA Section)
-      ───────────────────────────────────────────────────────────── */}
       <section id="download" className="home-section download-cta-section">
         <div className="section-container">
           <div className="download-cta-card">
@@ -930,9 +883,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          Footer
-      ───────────────────────────────────────────────────────────── */}
       <footer className="home-footer">
         <div className="footer-container">
           <div className="footer-top">

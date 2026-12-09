@@ -41,17 +41,14 @@ export default function AppVersionsPage() {
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState(null)
 
-  // Filters
   const [statusFilter, setStatusFilter] = useState('all')
 
-  // Modals
   const [showModal, setShowModal] = useState(false)
   const [editItem, setEditItem] = useState(null)
   const [deleteItem, setDeleteItem] = useState(null)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  // Form state
   const [form, setForm] = useState({
     component: 'client',
     platform: 'windows',
@@ -205,7 +202,6 @@ export default function AppVersionsPage() {
       )}
 
       <div className="table-container">
-        {/* Toolbar */}
         <div className="table-toolbar" style={{ flexWrap: 'wrap', gap: 12 }}>
           <div className="table-toolbar-left">
             <span className="table-title">Version List</span>
@@ -226,7 +222,6 @@ export default function AppVersionsPage() {
           </div>
         </div>
 
-        {/* Table */}
         <div className="table-scroll table-fixed" style={{ minHeight: 565 }}>
           <table className="admin-table">
             <thead>
@@ -348,7 +343,6 @@ export default function AppVersionsPage() {
           </table>
         </div>
 
-        {/* Pagination bar */}
         {totalPages > 1 && (
           <div className="pagination-bar">
             <span className="pagination-info">
@@ -374,7 +368,6 @@ export default function AppVersionsPage() {
         )}
       </div>
 
-      {/* Add / Edit Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={() => !saving && setShowModal(false)}>
           <div className="modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
@@ -487,7 +480,6 @@ export default function AppVersionsPage() {
         </div>
       )}
 
-      {/* Delete Confirm */}
       {deleteItem && (
         <div className="modal-overlay" onClick={() => !deleting && setDeleteItem(null)}>
           <div className="modal" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()} role="dialog">

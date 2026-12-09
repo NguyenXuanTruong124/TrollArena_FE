@@ -12,7 +12,6 @@ export default function Navbar() {
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const userMenuRef = useRef(null)
 
-  // Đồng bộ user state khi route thay đổi hoặc nhận auth event
   useEffect(() => {
     const updateUser = () => setCurrentUser(authService.getCurrentUser())
     updateUser()
@@ -31,7 +30,6 @@ export default function Navbar() {
     }
   }, [location])
 
-  // Đóng menu khi click ra ngoài
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
@@ -80,7 +78,6 @@ export default function Navbar() {
   return (
     <header className={`ta-navbar ${isScrolled ? 'scrolled' : ''}`}>
       <div className="ta-nav-container">
-        {/* Logo */}
         <Link to="/" className="ta-nav-brand">
           <div className="ta-brand-icon">⚔️</div>
           <div className="ta-brand-text">
@@ -89,7 +86,6 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Nav Links */}
         <nav className="ta-nav-links">
           <Link to="/" className={`ta-nav-link ${isActive('/') ? 'active' : ''}`}>
             Home
@@ -103,7 +99,6 @@ export default function Navbar() {
           </a>
         </nav>
 
-        {/* Right CTA / Auth Status */}
         <div className="ta-nav-actions">
           {currentUser ? (
             <div className={`ta-user-dropdown ${userMenuOpen ? 'open' : ''}`} ref={userMenuRef}>
@@ -183,7 +178,6 @@ export default function Navbar() {
             <span className="ta-btn-text">Top-Up Gems Now</span>
           </Link>
 
-          {/* Mobile Menu Toggle */}
           <button
             className="ta-mobile-toggle"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -194,7 +188,6 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="ta-mobile-menu">
           <Link to="/" onClick={() => setMobileMenuOpen(false)}>

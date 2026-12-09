@@ -15,7 +15,6 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [shake, setShake] = useState(false)
 
-  // Nếu đã đăng nhập rồi thì redirect luôn
   useEffect(() => {
     if (authService.isAuthenticated()) {
       const user = authService.getCurrentUser()
@@ -46,7 +45,6 @@ export default function LoginPage() {
       })
 
       const user = res?.user
-      // Only block if attempting to access admin without admin role
       if (from && from.startsWith('/admin') && user && user.role !== 'admin') {
         await authService.logout()
         setError('This account does not have permission to access the admin portal.')
@@ -54,10 +52,8 @@ export default function LoginPage() {
         return
       }
 
-      // Sync auth event across app
       window.dispatchEvent(new Event('auth-change'))
 
-      // Navigate: If prior page exists navigate there; else admin -> /admin, user -> /topup
       const targetDestination = from || (user?.role === 'admin' ? '/admin' : '/topup')
       navigate(targetDestination, { replace: true })
     } catch (err) {
@@ -75,7 +71,6 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      {/* Animated background orbs */}
       <div className="login-bg">
         <div className="login-orb login-orb-1" />
         <div className="login-orb login-orb-2" />
@@ -84,7 +79,6 @@ export default function LoginPage() {
       </div>
 
       <div className={`login-card ${shake ? 'shake' : ''}`}>
-        {/* Logo / Brand */}
         <div className="login-brand">
           <div className="login-logo">
             <span className="login-logo-icon">⚔️</span>
@@ -96,7 +90,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Form */}
         <form className="login-form" onSubmit={handleSubmit} noValidate>
           <div className="login-field">
             <label className="login-label" htmlFor="username">

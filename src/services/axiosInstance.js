@@ -5,11 +5,8 @@ export const ACCESS_TOKEN_KEY = 'access_token'
 export const REFRESH_TOKEN_KEY = 'refresh_token'
 export const USER_INFO_KEY = 'user_info'
 export const AUTH_EXPIRES_AT_KEY = 'auth_expires_at'
-export const SLIDING_SESSION_MS = 30 * 60 * 1000 // 30 phút
+export const SLIDING_SESSION_MS = 30 * 60 * 1000
 
-/**
- * Gia hạn trượt phiên làm việc thêm 30 phút khi người dùng có hoạt động / request
- */
 export const slideAuthSession = () => {
   const token = sessionStorage.getItem(ACCESS_TOKEN_KEY)
   if (token) {
@@ -17,15 +14,11 @@ export const slideAuthSession = () => {
   }
 }
 
-/**
- * Xóa sạch thông tin phiên đăng nhập
- */
 export const clearAuthStorage = () => {
   sessionStorage.removeItem(ACCESS_TOKEN_KEY)
   sessionStorage.removeItem(REFRESH_TOKEN_KEY)
   sessionStorage.removeItem(USER_INFO_KEY)
   sessionStorage.removeItem(AUTH_EXPIRES_AT_KEY)
-  // Xóa cả localStorage cũ nếu có
   localStorage.removeItem(ACCESS_TOKEN_KEY)
   localStorage.removeItem(REFRESH_TOKEN_KEY)
   localStorage.removeItem(USER_INFO_KEY)
@@ -33,9 +26,6 @@ export const clearAuthStorage = () => {
   window.dispatchEvent(new Event('auth-change'))
 }
 
-/**
- * Lấy token và tự động kiểm tra thời hạn 30 phút
- */
 export const getStoredToken = () => {
   const expiresAt = sessionStorage.getItem(AUTH_EXPIRES_AT_KEY)
   if (expiresAt && Date.now() > Number(expiresAt)) {
@@ -45,11 +35,7 @@ export const getStoredToken = () => {
   return sessionStorage.getItem(ACCESS_TOKEN_KEY)
 }
 
-/**
- * Ưu tiên API đã cấu hình; khi chưa cấu hình, dùng BE local cho môi trường localhost.
- */
 export const getApiBaseUrl = () => {
-  // Vite forwards /api to the configured BE during local development.
   if (import.meta.env.DEV) return ''
   if (config.api.baseUrl?.trim()) return config.api.baseUrl.trim()
   if (typeof window !== 'undefined') {
@@ -61,9 +47,6 @@ export const getApiBaseUrl = () => {
   return config.api.baseUrl || 'https://api-capstone-mini.kaelvercula.me'
 }
 
-/**
- * Axios instance tập trung với logging debug & refresh token tự động
- */
 const axiosInstance = axios.create({
   baseURL: getApiBaseUrl(),
   timeout: config.api.timeout,
@@ -72,7 +55,6 @@ const axiosInstance = axios.create({
   },
 })
 
-// Biến cờ tránh gọi refresh token trùng lặp
 let isRefreshing = false
 let failedQueue = []
 
@@ -87,7 +69,6 @@ const processQueue = (error, token = null) => {
   failedQueue = []
 }
 
-// ── 1. Request Interceptor ──────────────────────────────────────
 axiosInstance.interceptors.request.use(
   (requestConfig) => {
     const token = getStoredToken()
@@ -110,10 +91,8 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error)
 )
 
-// ── 2. Response Interceptor ─────────────────────────────────────
 axiosInstance.interceptors.response.use(
   (response) => {
-    // Gia hạn trượt phiên đăng nhập thêm 30 phút vì người dùng đang thao tác
     slideAuthSession()
 
     if (import.meta.env.DEV && !response.config.sensitive) {
@@ -141,7 +120,6 @@ axiosInstance.interceptors.response.use(
       )
     }
 
-    // Xử lý 401 Unauthorized và refresh token
     if (error.response?.status === 401 && !originalRequest._retry) {
       if (originalRequest.url?.includes('/api/auth/refresh-token')) {
         clearAuthStorage()

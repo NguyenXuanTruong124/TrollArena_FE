@@ -24,9 +24,8 @@ function formatItemDisplayName(rawName) {
 }
 
 export default function PaymentHistoryPage() {
-  const [activeTab, setActiveTab] = useState('topup') // 'topup' | 'shop'
+  const [activeTab, setActiveTab] = useState('topup')
 
-  // ── Top-Up History state ──
   const [history, setHistory] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -39,12 +38,11 @@ export default function PaymentHistoryPage() {
   const [cancellingCode, setCancellingCode] = useState(null)
   const [cancelSuccessMsg, setCancelSuccessMsg] = useState('')
 
-  // ── Shop Purchases state ──
   const [purchases, setPurchases] = useState([])
   const [purchaseTotal, setPurchaseTotal] = useState(0)
   const [purchasePage, setPurchasePage] = useState(1)
   const [purchaseTotalPages, setPurchaseTotalPages] = useState(1)
-  const [currencyFilter, setCurrencyFilter] = useState('all') // 'all' | 'coins' | 'gems'
+  const [currencyFilter, setCurrencyFilter] = useState('all')
   const [purchaseLoading, setPurchaseLoading] = useState(false)
   const [purchaseError, setPurchaseError] = useState('')
 
@@ -159,24 +157,20 @@ export default function PaymentHistoryPage() {
     }
   }
 
-  // Filter top-up history
   const filteredHistory = history.filter((item) => {
     if (statusFilter === 'all') return true
     return item.status?.toLowerCase() === statusFilter.toLowerCase()
   })
 
-  // Top-up summary stats
   const completedItems = history.filter((i) => i.status?.toLowerCase() === 'completed')
   const totalCompletedAmount = completedItems.reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0)
   const totalCompletedGems = completedItems.reduce((acc, curr) => acc + (parseInt(curr.gemAmount, 10) || 0), 0)
 
-  // Filter shop purchases
   const filteredPurchases = purchases.filter((p) => {
     if (currencyFilter === 'all') return true
     return (p.currency_used || 'coins').toLowerCase() === currencyFilter
   })
 
-  // Shop purchase summary stats (on loaded page)
   const totalCoinsSpent = purchases
     .filter((p) => (p.currency_used || 'coins').toLowerCase() === 'coins')
     .reduce((acc, curr) => acc + (Number(curr.total_price) || 0), 0)
@@ -189,7 +183,6 @@ export default function PaymentHistoryPage() {
       <Navbar />
 
       <div className="history-container">
-        {/* Header Title */}
         <div className="history-header">
           <div className="history-pill">
             <span className="pill-icon">📜</span>
@@ -209,7 +202,6 @@ export default function PaymentHistoryPage() {
           </div>
         </div>
 
-        {/* Not Authenticated Warning */}
         {!isAuthenticated ? (
           <div className="history-guest-card">
             <div className="guest-icon">🔒</div>
@@ -227,7 +219,6 @@ export default function PaymentHistoryPage() {
           </div>
         ) : (
           <>
-            {/* Main Switcher Tabs */}
             <div className="history-main-tabs" role="tablist">
               <button
                 type="button"
@@ -255,7 +246,6 @@ export default function PaymentHistoryPage() {
 
             {activeTab === 'topup' ? (
               <>
-                {/* Top-Up Stats Overview */}
                 <div className="history-stats-grid">
                   <div className="stat-box">
                     <div className="stat-box-icon">📦</div>
@@ -282,7 +272,6 @@ export default function PaymentHistoryPage() {
                   </div>
                 </div>
 
-                {/* Filter Bar */}
                 <div className="history-filter-bar">
                   <div className="filter-buttons">
                     <button
@@ -335,7 +324,6 @@ export default function PaymentHistoryPage() {
                   </div>
                 )}
 
-                {/* Top-Up Table */}
                 <div className="history-table-card">
                   {loading ? (
                     <div className="history-loading">
@@ -469,7 +457,6 @@ export default function PaymentHistoryPage() {
               </>
             ) : (
               <>
-                {/* Shop Purchases Stats Overview */}
                 <div className="history-stats-grid">
                   <div className="stat-box">
                     <div className="stat-box-icon">🛍️</div>
@@ -496,7 +483,6 @@ export default function PaymentHistoryPage() {
                   </div>
                 </div>
 
-                {/* Shop Purchases Filter Bar */}
                 <div className="history-filter-bar">
                   <div className="filter-buttons">
                     <button
@@ -536,7 +522,6 @@ export default function PaymentHistoryPage() {
                   </div>
                 )}
 
-                {/* Shop Purchases Table */}
                 <div className="history-table-card">
                   {purchaseLoading ? (
                     <div className="history-loading">
