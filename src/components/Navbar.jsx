@@ -143,6 +143,13 @@ export default function Navbar() {
                   </Link>
                 )}
                 <Link
+                  to="/profile"
+                  className="ta-menu-item"
+                  onClick={() => setUserMenuOpen(false)}
+                >
+                  👤 My Profile
+                </Link>
+                <Link
                   to="/topup"
                   className="ta-menu-item"
                   onClick={() => setUserMenuOpen(false)}
@@ -197,9 +204,14 @@ export default function Navbar() {
             💎 Top-Up Gems
           </Link>
           {currentUser && (
-            <Link to="/payment/history" onClick={() => setMobileMenuOpen(false)}>
-              📜 Payment History
-            </Link>
+            <>
+              <Link to="/profile" onClick={() => setMobileMenuOpen(false)}>
+                👤 My Profile
+              </Link>
+              <Link to="/payment/history" onClick={() => setMobileMenuOpen(false)}>
+                📜 Payment History
+              </Link>
+            </>
           )}
           <a href="/#download" onClick={() => setMobileMenuOpen(false)}>
             Download Game

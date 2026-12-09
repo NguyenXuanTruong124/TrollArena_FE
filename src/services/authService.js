@@ -94,6 +94,21 @@ const authService = {
   },
 
   /**
+   * Cập nhật thông tin hồ sơ người dùng (PATCH /api/users/:userId)
+   * @param {string} userId
+   * @param {{ displayName?: string, avatar?: string }} payload
+   */
+  updateProfile: async (userId, payload) => {
+    const res = await axiosInstance.patch(`/api/users/${userId}`, payload)
+    const updatedUser = res?.user || res?.data || res
+    if (updatedUser && (updatedUser.id || updatedUser.username)) {
+      sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(updatedUser))
+      window.dispatchEvent(new Event('auth-change'))
+    }
+    return res
+  },
+
+  /**
    * Lấy thông tin user hiện tại từ sessionStorage (kiểm tra hạn 30 phút)
    */
   getCurrentUser: () => {
