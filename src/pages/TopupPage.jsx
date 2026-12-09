@@ -253,7 +253,7 @@ export default function TopupPage() {
   }
 
   const formatVND = (num) => {
-    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(num)
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'VND' }).format(num)
   }
 
   const formatTime = (seconds) => {

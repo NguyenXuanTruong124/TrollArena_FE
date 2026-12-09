@@ -1,9 +1,9 @@
-export const formatDate = (date, locale = 'vi-VN') => {
+export const formatDate = (date, locale = 'en-US') => {
   return new Date(date).toLocaleDateString(locale)
 }
 
 export const formatCurrency = (amount, currency = 'VND') => {
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency }).format(amount)
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount)
 }
 
 export const truncateText = (text, maxLength = 100) => {

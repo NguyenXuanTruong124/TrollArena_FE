@@ -31,7 +31,7 @@ function createServerManagerProxy({backendOrigin='http://127.0.0.1:3000',
   return async function handle(req,res) {
     res.setHeader('Cache-Control','no-store');
     const url=new URL(req.url,'http://127.0.0.1');
-    if(!url.pathname.startsWith(PREFIX+'/'))return json(res,404,{message:'Không tìm thấy thao tác.'});
+    if(!url.pathname.startsWith(PREFIX+'/'))return json(res,404,{message:'Action not found.'});
     try {
       const origin=req.headers.origin;
       const corsHeaders=origin?{Origin:origin}:{};
@@ -83,14 +83,14 @@ function createServerManagerProxy({backendOrigin='http://127.0.0.1:3000',
         }
         res.writeHead(200);
         await pipeline(Readable.fromWeb(download.body),res);return;
-      } else return json(res,404,{message:'Không tìm thấy thao tác.'});
+      } else return json(res,404,{message:'Action not found.'});
       json(res,200,result);
     } catch(error) {
       if(res.headersSent){res.destroy();return;}
       const status=Number(error.status);
       const unavailable=error.name==='TimeoutError'||error.name==='TypeError';
       json(res,status>=400&&status<600?status:unavailable?503:400,
-        {message:unavailable?'Dịch vụ quản lý server tạm thời không kết nối được.':'Không thực hiện được yêu cầu. Kiểm tra dữ liệu hoặc log tác vụ.'});
+        {message:unavailable?'Service quản lý server tạm thời không connections được.':'Không thực hiện được yêu cầu. Kiểm tra dữ liệu hoặc log tác vụ.'});
     }
   };
 }
