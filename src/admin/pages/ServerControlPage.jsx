@@ -155,7 +155,6 @@ export default function ServerControlPage() {
     event.target.value = ''
     if (!file) return
     if (file.size > 64000) { setError('File cấu hình tối đa 64 KB.'); return }
-    // Cancel outstanding server loads so a response cannot overwrite the imported file.
     envRequest.current?.abort()
     const controller = new AbortController()
     envRequest.current = controller

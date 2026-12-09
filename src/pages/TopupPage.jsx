@@ -20,9 +20,8 @@ export default function TopupPage() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  // State thanh toán In-App QR
   const [paymentResult, setPaymentResult] = useState(null)
-  const [countdown, setCountdown] = useState(600) // 10 phút đếm ngược
+  const [countdown, setCountdown] = useState(600)
   const [isPaidSuccess, setIsPaidSuccess] = useState(false)
   const [copiedField, setCopiedField] = useState(null)
   const [checkingManual, setCheckingManual] = useState(false)
@@ -31,7 +30,6 @@ export default function TopupPage() {
   const [currentUser, setCurrentUser] = useState(authService.getCurrentUser())
   const isAuthenticated = Boolean(currentUser && authService.isAuthenticated())
 
-  // Đồng bộ và làm mới thông tin số dư người dùng
   useEffect(() => {
     const updateUser = () => setCurrentUser(authService.getCurrentUser())
     updateUser()
@@ -67,7 +65,6 @@ export default function TopupPage() {
     currentUser?.coin ??
     0
 
-  // Load packages from API
   useEffect(() => {
     let isMounted = true
     async function loadPackages() {
@@ -110,7 +107,6 @@ export default function TopupPage() {
     }
   }, [location.state])
 
-  // Đếm ngược thời gian phiên thanh toán
   useEffect(() => {
     if (!paymentResult || countdown <= 0 || isPaidSuccess) return
     const timer = setInterval(() => {
@@ -119,7 +115,6 @@ export default function TopupPage() {
     return () => clearInterval(timer)
   }, [paymentResult, countdown, isPaidSuccess])
 
-  // Tự động Polling kiểm tra trạng thái đơn nạp và cộng Gems khi QR Modal đang mở
   useEffect(() => {
     if (!paymentResult || isPaidSuccess) return
 
@@ -128,7 +123,6 @@ export default function TopupPage() {
 
     const interval = setInterval(async () => {
       try {
-        // 1. Chủ động tra cứu trạng thái đơn hàng (backend sẽ gọi PayOS để đồng bộ và cộng Gems nếu đã thanh toán)
         if (orderCode) {
           const detail = await paymentService.getPaymentDetail(orderCode)
           if (detail && (detail.status === 'completed' || detail.status === 'PAID')) {
@@ -140,7 +134,6 @@ export default function TopupPage() {
           }
         }
 
-        // 2. Dự phòng: Kiểm tra xem số Gems có tăng lên không
         const freshUser = await authService.getProfile()
         if (freshUser) {
           const newGems =
@@ -155,18 +148,15 @@ export default function TopupPage() {
           }
         }
       } catch (err) {
-        // silent polling catch
       }
     }, 2500)
 
     return () => clearInterval(interval)
   }, [paymentResult, isPaidSuccess, userGems])
 
-  // Handle Checkout Action
   const handleCheckout = async () => {
     if (!selectedPackage) return
 
-    // 1. Kiểm tra đăng nhập
     if (!isAuthenticated) {
       navigate('/login', {
         state: {
@@ -177,7 +167,6 @@ export default function TopupPage() {
       return
     }
 
-    // 2. Tạo đơn thanh toán & hiển thị trực tiếp QR Code trên trang
     try {
       setSubmitting(true)
       setError('')
@@ -190,7 +179,7 @@ export default function TopupPage() {
 
       if (res && (res.qrCode || res.checkoutUrl)) {
         setPaymentResult(res)
-        setCountdown(600) // Reset 10 minutes
+        setCountdown(600)
         setIsPaidSuccess(false)
       } else {
         setError('Payment initiation failed. Please try again.')
@@ -203,7 +192,6 @@ export default function TopupPage() {
     }
   }
 
-  // Copy to clipboard
   const copyToClipboard = (text, fieldName) => {
     if (!text) return
     navigator.clipboard.writeText(String(text))
@@ -211,7 +199,6 @@ export default function TopupPage() {
     setTimeout(() => setCopiedField(null), 2000)
   }
 
-  // Manual check when user clicks "I Have Transferred"
   const handleCheckManual = async () => {
     try {
       setCheckingManual(true)
@@ -246,7 +233,6 @@ export default function TopupPage() {
     }
   }
 
-  // Cancel order
   const handleCancelOrder = async () => {
     if (!paymentResult?.orderCode) {
       setPaymentResult(null)
@@ -281,7 +267,6 @@ export default function TopupPage() {
       <Navbar />
 
       <div className="topup-container">
-        {/* Header Title */}
         <div className="topup-header">
           <div className="topup-pill">
             <span className="pill-icon">💎</span>
@@ -291,7 +276,6 @@ export default function TopupPage() {
           <p className="topup-subtitle">{conversionRateText}</p>
         </div>
 
-        {/* User Auth & Balance Bar */}
         <div className="topup-user-bar">
           <div className="user-bar-left">
             <span className="user-icon">👤</span>
@@ -310,7 +294,6 @@ export default function TopupPage() {
             </div>
           </div>
 
-          {/* User Balance Display */}
           {isAuthenticated && (
             <div className="user-bar-balances">
               <div className="balance-item balance-gems">
@@ -356,9 +339,7 @@ export default function TopupPage() {
           </div>
         )}
 
-        {/* Main Content Layout */}
         <div className="topup-content-grid">
-          {/* Left: Packages Grid */}
           <div className="packages-section">
             <h2 className="section-heading">
               <span>1</span> Select Gem Package
@@ -415,7 +396,6 @@ export default function TopupPage() {
             )}
           </div>
 
-          {/* Right: Payment Summary Card */}
           <div className="summary-section">
             <div className="summary-card">
               <h2 className="summary-title">
@@ -470,7 +450,6 @@ export default function TopupPage() {
                     </span>
                   </div>
 
-                  {/* Payment Button */}
                   <div className="summary-actions">
                     {isAuthenticated ? (
                       <button
@@ -513,11 +492,9 @@ export default function TopupPage() {
         </div>
       </div>
 
-      {/* ── IN-APP QR CODE & PAYMENT MODAL ─────────────────── */}
       {paymentResult && (
         <div className="qr-modal-overlay">
           <div className="qr-modal-container">
-            {/* Modal Header */}
             <div className="qr-modal-header">
               <div className="modal-header-left">
                 <span className="qr-badge">VIETQR 24/7</span>
@@ -540,7 +517,6 @@ export default function TopupPage() {
             </div>
 
             {isPaidSuccess ? (
-              /* Success View */
               <div className="qr-success-view">
                 <div className="success-icon-bounce">🎉</div>
                 <h3 className="success-title">Gem Top-Up Successful!</h3>
@@ -559,9 +535,7 @@ export default function TopupPage() {
                 </button>
               </div>
             ) : (
-              /* Normal Pending QR View */
               <div className="qr-modal-body">
-                {/* Left Side: QR Display */}
                 <div className="qr-box-column">
                   <div className="qr-canvas-card">
                     <div className="qr-logo-row">
@@ -598,7 +572,6 @@ export default function TopupPage() {
                   </div>
                 </div>
 
-                {/* Right Side: Bank Transfer Info */}
                 <div className="qr-info-column">
                   <h3 className="info-column-title">Manual Transfer Details</h3>
                   <p className="info-column-desc">
@@ -606,7 +579,6 @@ export default function TopupPage() {
                   </p>
 
                   <div className="bank-info-table">
-                    {/* Ngân hàng */}
                     <div className="bank-info-row">
                       <span className="info-label">Bank:</span>
                       <span className="info-val">
@@ -614,7 +586,6 @@ export default function TopupPage() {
                       </span>
                     </div>
 
-                    {/* Chủ tài khoản */}
                     <div className="bank-info-row">
                       <span className="info-label">Account Name:</span>
                       <span className="info-val font-bold">
@@ -622,7 +593,6 @@ export default function TopupPage() {
                       </span>
                     </div>
 
-                    {/* Số tài khoản */}
                     <div className="bank-info-row highlight-row">
                       <span className="info-label">Account Number:</span>
                       <div className="info-val-copy">
@@ -638,7 +608,6 @@ export default function TopupPage() {
                       </div>
                     </div>
 
-                    {/* Số tiền */}
                     <div className="bank-info-row highlight-row">
                       <span className="info-label">Amount:</span>
                       <div className="info-val-copy">
@@ -652,7 +621,6 @@ export default function TopupPage() {
                       </div>
                     </div>
 
-                    {/* Nội dung CK */}
                     <div className="bank-info-row highlight-row description-row">
                       <div className="desc-label-wrap">
                         <span className="info-label">Transfer Note:</span>
@@ -672,7 +640,6 @@ export default function TopupPage() {
                     </div>
                   </div>
 
-                  {/* Actions inside Modal */}
                   <div className="modal-actions-wrap">
                     <button
                       className="btn-check-manual"

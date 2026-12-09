@@ -9,14 +9,9 @@ import axiosInstance, {
   getStoredToken,
 } from './axiosInstance'
 
-const SESSION_LIFETIME_MS = 30 * 60 * 1000 // 30 phút
+const SESSION_LIFETIME_MS = 30 * 60 * 1000
 
 const authService = {
-  /**
-   * Đăng nhập
-   * @param {{ username: string, password: string }} credentials
-   * @returns {Promise<{ message: string, user: object, accessToken: string, refreshToken: string, expiresIn: number }>}
-   */
   login: async (credentials) => {
     const data = await axiosInstance.post('/api/auth/login', {
       ...credentials,
@@ -36,10 +31,6 @@ const authService = {
     return data
   },
 
-  /**
-   * Đăng nhập tự động bằng vé SSO từ Game (1 lần, 60s)
-   * @param {string} ticket
-   */
   ssoLogin: async (ticket) => {
     const data = await axiosInstance.post('/api/auth/sso-login', { ticket })
     if (data?.accessToken) {
@@ -56,10 +47,6 @@ const authService = {
     return data
   },
 
-  /**
-   * Làm mới token
-   * @param {{ refreshToken?: string }} [params]
-   */
   refreshToken: async (params) => {
     const refreshToken = params?.refreshToken || sessionStorage.getItem(REFRESH_TOKEN_KEY)
     const data = await axiosInstance.post('/api/auth/refresh-token', { refreshToken })
@@ -74,9 +61,6 @@ const authService = {
     return data
   },
 
-  /**
-   * Đăng xuất
-   */
   logout: async () => {
     try {
       await axiosInstance.post('/api/auth/logout')
@@ -85,19 +69,10 @@ const authService = {
     }
   },
 
-  /**
-   * Đổi mật khẩu
-   * @param {{ oldPassword: string, newPassword: string, confirmNewPassword: string }} payload
-   */
   changePassword: (payload) => {
     return axiosInstance.patch('/api/auth/change-password', payload)
   },
 
-  /**
-   * Cập nhật thông tin hồ sơ người dùng (PATCH /api/users/:userId)
-   * @param {string} userId
-   * @param {{ displayName?: string, avatar?: string }} payload
-   */
   updateProfile: async (userId, payload) => {
     const res = await axiosInstance.patch(`/api/users/${userId}`, payload)
     const updatedUser = res?.user || res?.data || res
@@ -108,9 +83,6 @@ const authService = {
     return res
   },
 
-  /**
-   * Lấy thông tin user hiện tại từ sessionStorage (kiểm tra hạn 30 phút)
-   */
   getCurrentUser: () => {
     try {
       if (!authService.isAuthenticated()) return null
@@ -121,10 +93,6 @@ const authService = {
     }
   },
 
-  /**
-   * Lấy thông tin người dùng hiện tại từ backend (GET /api/users/me)
-   * Cập nhật thông tin chi tiết và số dư ví (wallet: { coins, gems })
-   */
   getProfile: async () => {
     try {
       if (!authService.isAuthenticated()) return null
@@ -142,9 +110,6 @@ const authService = {
     return authService.getCurrentUser()
   },
 
-  /**
-   * Kiểm tra đã đăng nhập chưa và token còn hạn trong 30 phút không
-   */
   isAuthenticated: () => {
     const token = getStoredToken()
     return Boolean(token)

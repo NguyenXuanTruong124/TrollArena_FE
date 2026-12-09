@@ -9,7 +9,6 @@ import {
 import { ToastProvider } from '@/context/ToastContext'
 import './admin.css'
 
-/* ── Navigation config ────────────────────────────────────── */
 const NAV_SECTIONS = [
   {
     label: 'Overview',
@@ -43,19 +42,16 @@ const NAV_SECTIONS = [
   }
 ]
 
-/* ── Helpers ─────────────────────────────────────────────── */
 function isActive(pathname, to, exact) {
   if (exact) return pathname === to || pathname === to + '/'
   return pathname.startsWith(to)
 }
 
-/* ── Sidebar component ───────────────────────────────────── */
 function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
   const location = useLocation()
   const navigate = useNavigate()
   const currentUser = authService.getCurrentUser()
 
-  // Close mobile sidebar on route change
   useEffect(() => { onClose() }, [location.pathname]) // eslint-disable-line
 
   const sidebarClass = [
@@ -74,7 +70,6 @@ function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
 
   return (
     <>
-      {/* Mobile backdrop */}
       {mobileOpen && (
         <div
           className="sidebar-backdrop visible"
@@ -84,7 +79,6 @@ function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
       )}
 
       <aside className={sidebarClass} aria-label="Admin navigation">
-        {/* Sidebar Header: Logo + Toggle button */}
         <div className="sidebar-header-box">
           <NavLink to="/admin" className="sidebar-logo" onClick={onClose}>
             <div className="sidebar-logo-icon" aria-hidden="true">
@@ -106,7 +100,6 @@ function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
           </button>
         </div>
 
-        {/* Nav */}
         <nav className="sidebar-nav">
           {NAV_SECTIONS.map(section => (
             <div key={section.label} className="nav-section">
@@ -132,7 +125,6 @@ function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
                         {item.badge}
                       </span>
                     )}
-                    {/* Tooltip khi sidebar collapsed */}
                     <span className="nav-tooltip" aria-hidden="true">{item.label}</span>
                   </NavLink>
                 )
@@ -141,7 +133,6 @@ function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
           ))}
         </nav>
 
-        {/* Footer — user info + logout */}
         <div className="sidebar-footer">
           {currentUser && (
             <div className="sidebar-user-info">
@@ -174,17 +165,15 @@ function Sidebar({ collapsed, mobileOpen, onClose, onToggle }) {
   )
 }
 
-/* ── AdminLayout ─────────────────────────────────────────── */
 export default function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  // Detect screen size — auto collapse on tablet
   useEffect(() => {
     function handleResize() {
       const w = window.innerWidth
       if (w < 768) {
-        setCollapsed(false) // Let mobile drawer handle it
+        setCollapsed(false)
       } else if (w < 1024) {
         setCollapsed(true)
       }
@@ -194,14 +183,12 @@ export default function AdminLayout() {
     return () => window.removeEventListener('resize', handleResize)
   }, [])
 
-  // Close mobile sidebar on Escape
   useEffect(() => {
     function onKey(e) { if (e.key === 'Escape') setMobileOpen(false) }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
-  // Prevent body scroll when mobile sidebar open
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
@@ -224,7 +211,6 @@ export default function AdminLayout() {
   return (
     <ToastProvider>
       <div className="admin-root">
-        {/* Mobile floating toggle button */}
         {!mobileOpen && (
           <button
             type="button"
@@ -237,7 +223,6 @@ export default function AdminLayout() {
         )}
 
         <div className="admin-layout">
-          {/* Sidebar */}
           <Sidebar
             collapsed={collapsed}
             mobileOpen={mobileOpen}
@@ -245,9 +230,7 @@ export default function AdminLayout() {
             onToggle={handleToggle}
           />
 
-          {/* Main */}
           <div className={mainClass}>
-            {/* Page content — Outlet renders sub-pages */}
             <main className="admin-content" id="main-content">
               <Outlet />
             </main>

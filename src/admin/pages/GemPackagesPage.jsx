@@ -23,8 +23,6 @@ function Modal({ title, onClose, children, footer }) {
   }
 
   const handleMouseUp = (e) => {
-    // Only close if BOTH mousedown AND mouseup occurred directly on the backdrop overlay
-    // Prevents accidental modal close when dragging mouse to select text or pasting from clipboard
     if (isMouseDownOnBackdrop.current && e.target === e.currentTarget) {
       onClose()
     }
@@ -60,7 +58,7 @@ export default function GemPackagesPage() {
   const toast = useToastContext()
   const [packages, setPackages] = useState([])
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all') // all, active, inactive
+  const [statusFilter, setStatusFilter] = useState('all')
   const [showAdd, setShowAdd] = useState(false)
   const [editItem, setEditItem] = useState(null)
   const [deleteItem, setDeleteItem] = useState(null)
@@ -330,7 +328,6 @@ export default function GemPackagesPage() {
         </div>
       </div>
 
-      {/* Modal Thêm / Sửa */}
       {(showAdd || editItem) && (
         <Modal
           title={editItem ? 'Edit Gem Package' : 'Add New Package'}
@@ -424,7 +421,6 @@ export default function GemPackagesPage() {
         </Modal>
       )}
 
-      {/* Modal Xác nhận Xóa */}
       {deleteItem && (
         <Modal
           title="Confirm Delete Package"

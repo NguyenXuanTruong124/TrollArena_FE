@@ -5,7 +5,6 @@ import { useToastContext } from '@/context/ToastContext'
 import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './MapsPage.css'
 
-
 const THEME_COLORS = {
   fire:   { bg: 'rgba(239,68,68,0.12)',   color: 'var(--error)',   emoji: '🔥' },
   nature: { bg: 'rgba(34,197,94,0.12)',   color: 'var(--success)', emoji: '🌿' },
@@ -27,7 +26,6 @@ export default function MapsPage() {
   const [form, setForm] = useState({ code: '', name: '', description: '', maxPlayers: 4, isActive: true, theme: 'ice' })
   const [saving, setSaving] = useState(false)
 
-  // Debounce search
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search)
@@ -151,7 +149,6 @@ export default function MapsPage() {
         </div>
       )}
 
-      {/* Filter Toolbar */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 20 }}>
         <div className="search-box" style={{ maxWidth: 300, flex: 1 }}>
           <MagnifyingGlass className="search-box-icon" size={14} />
@@ -181,7 +178,6 @@ export default function MapsPage() {
         </div>
       </div>
 
-      {/* Maps Grid */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
           <ArrowClockwise size={24} className="spin" style={{ marginBottom: 8 }} />
@@ -257,7 +253,6 @@ export default function MapsPage() {
         </div>
       )}
 
-      {/* Add / Edit Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal" style={{ maxWidth: 500 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">

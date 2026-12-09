@@ -14,7 +14,6 @@ import {
 } from '@/services'
 import './DashboardPage.css'
 
-/* ── Sub-components ─────────────────────────────────────────── */
 function StatCard({ label, value, subtitle, icon: Icon, color, trend }) {
   return (
     <div className="stat-card">
@@ -79,18 +78,14 @@ const fmtShortNumber = (val) => {
   return String(val)
 }
 
-/* ── Page Component ─────────────────────────────────────────── */
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState(null)
 
-  // Bộ lọc biểu đồ: 'day' (14 ngày), 'month' (12 tháng), 'year' (các năm)
   const [timeframe, setTimeframe] = useState('month')
-  // Chỉ số đo: 'revenue' (Doanh thu) hoặc 'logins' (Đăng nhập)
   const [metricType, setMetricType] = useState('revenue')
   const [hoveredIndex, setHoveredIndex] = useState(null)
 
-  // Metrics
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalItems: 0,
@@ -98,7 +93,6 @@ export default function DashboardPage() {
     totalMatches: 0,
   })
 
-  // Analytics Overview (Doanh thu & DAU)
   const [analytics, setAnalytics] = useState({
     revenue: {
       today: 0,
@@ -121,7 +115,6 @@ export default function DashboardPage() {
     yearlyStats: [],
   })
 
-  // Recent lists
   const [recentUsers, setRecentUsers] = useState([])
   const [recentPayments, setRecentPayments] = useState([])
 
@@ -138,12 +131,10 @@ export default function DashboardPage() {
         matchService.getMatches({ page: 1, limit: 1 }),
       ])
 
-      // 0. Analytics Overview
       if (analyticsRes.status === 'fulfilled' && analyticsRes.value) {
         setAnalytics(analyticsRes.value)
       }
 
-      // 1. Users
       let uTotal = 0
       let uList = []
       if (usersRes.status === 'fulfilled' && usersRes.value) {
@@ -152,14 +143,12 @@ export default function DashboardPage() {
         uList = val.data || (Array.isArray(val) ? val.slice(0, 5) : [])
       }
 
-      // 2. Items
       let iTotal = 0
       if (itemsRes.status === 'fulfilled' && itemsRes.value) {
         const val = itemsRes.value
         iTotal = val.total ?? val.data?.length ?? (Array.isArray(val) ? val.length : 0)
       }
 
-      // 3. Payments
       let pTotal = 0
       let pList = []
       if (paymentsRes.status === 'fulfilled' && paymentsRes.value) {
@@ -168,7 +157,6 @@ export default function DashboardPage() {
         pList = val.data || (Array.isArray(val) ? val.slice(0, 5) : [])
       }
 
-      // 4. Matches
       let mTotal = 0
       if (matchesRes.status === 'fulfilled' && matchesRes.value) {
         const val = matchesRes.value
@@ -196,7 +184,6 @@ export default function DashboardPage() {
     fetchDashboardData()
   }, [fetchDashboardData])
 
-  // 5 Main KPI Cards
   const statCardsData = [
     {
       label: "Today's Revenue",
@@ -235,7 +222,6 @@ export default function DashboardPage() {
     },
   ]
 
-  // Chọn bộ dữ liệu theo Timeframe (Ngày, Tháng, Năm)
   const chartDataset = useMemo(() => {
     if (timeframe === 'day') {
       return analytics.dailyStats || []
@@ -243,22 +229,18 @@ export default function DashboardPage() {
     if (timeframe === 'year') {
       return analytics.yearlyStats || []
     }
-    // Mặc định là 'month' (12 tháng)
     return analytics.monthlyStats || []
   }, [timeframe, analytics])
 
-  // Tính toán số liệu thống kê cho biểu đồ hiện tại
   const isRevenue = metricType === 'revenue'
   const values = chartDataset.map(d => (isRevenue ? d.revenue : d.logins))
   const maxVal = Math.max(...values, isRevenue ? 100000 : 10)
   const totalVal = values.reduce((sum, v) => sum + v, 0)
   const avgVal = values.length > 0 ? Math.round(totalVal / values.length) : 0
 
-  // Tìm điểm cao nhất (Peak)
   const peakIndex = values.indexOf(Math.max(...values))
   const peakItem = chartDataset[peakIndex] || null
 
-  // Y-axis 4 mốc: 100%, 75%, 50%, 25%, 0%
   const yTicks = [
     maxVal,
     Math.round(maxVal * 0.75),
@@ -269,7 +251,6 @@ export default function DashboardPage() {
 
   return (
     <>
-      {/* Header */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Dashboard</h1>
@@ -292,14 +273,12 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* KPI Stats Grid (5 thẻ cân đối) */}
       <div className="stats-grid">
         {statCardsData.map(s => (
           <StatCard key={s.label} {...s} />
         ))}
       </div>
 
-      {/* 📊 BIỂU ĐỒ DOANH SỐ & NGƯỜI DÙNG TÙY CHỈNH THEO NGÀY, THÁNG, NĂM */}
       <div className="analytics-trend-card">
         <div className="trend-header">
           <div className="trend-title-group">
@@ -312,7 +291,6 @@ export default function DashboardPage() {
           </div>
 
           <div className="trend-controls-wrapper">
-            {/* Bộ chọn Ngày / Tháng / Năm */}
             <div className="trend-pill-group">
               <button
                 className={`trend-pill-btn ${timeframe === 'day' ? 'active' : ''}`}
@@ -334,7 +312,6 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            {/* Bộ chọn Doanh thu / Đăng nhập */}
             <div className="trend-pill-group">
               <button
                 className={`trend-pill-btn ${metricType === 'revenue' ? 'active revenue' : ''}`}
@@ -352,9 +329,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Chart Canvas Area */}
         <div className="chart-canvas-area">
-          {/* Trục Y hiển thị mốc tiền / người */}
           <div className="chart-y-axis">
             {yTicks.map((t, i) => (
               <span key={i} className="chart-y-tick">
@@ -363,14 +338,12 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          {/* Đường lưới ngang mờ */}
           <div className="chart-grid-lines">
             {yTicks.map((_, i) => (
               <div key={i} className="chart-grid-line" />
             ))}
           </div>
 
-          {/* Các cột dữ liệu */}
           <div className="chart-bars-viewport">
             {chartDataset.length === 0 ? (
               <div style={{ textAlign: 'center', width: '100%', color: 'var(--text-dim)', alignSelf: 'center' }}>
@@ -409,7 +382,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Nhãn trục X bên dưới */}
         <div className="chart-x-axis">
           {chartDataset.map((d, index) => {
             const isHovered = hoveredIndex === index
@@ -425,7 +397,6 @@ export default function DashboardPage() {
           })}
         </div>
 
-        {/* 4 Hộp Tóm Tắt Chỉ Số Nổi Bật */}
         <div className="trend-summary-grid">
           <div className="trend-summary-box">
             <span className="trend-summary-box-label">Period Total ({chartDataset.length} intervals)</span>
@@ -469,7 +440,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Danh sách người dùng mới nhất */}
       <div className="table-container" style={{ marginTop: 20 }}>
         <div className="table-toolbar">
           <div className="table-toolbar-left">
@@ -547,7 +517,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Giao dịch nạp tiền gần đây */}
       <div className="table-container" style={{ marginTop: 20 }}>
         <div className="table-toolbar">
           <div className="table-toolbar-left">

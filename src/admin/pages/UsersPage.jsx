@@ -11,7 +11,6 @@ import './UsersPage.css'
 
 const PAGE_SIZE = 10
 
-/** Normalize user object — hỗ trợ cả snake_case và camelCase từ API */
 function normalizeUser(u) {
   return {
     ...u,
@@ -63,7 +62,6 @@ export default function UsersPage() {
   const [selectedUser, setSelectedUser] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
 
-  // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search)
@@ -72,7 +70,6 @@ export default function UsersPage() {
     return () => clearTimeout(timer)
   }, [search])
 
-  // Fetch users from API
   const fetchUsers = useCallback(async () => {
     setLoading(true)
     setErrorMsg(null)
@@ -106,7 +103,6 @@ export default function UsersPage() {
     fetchUsers()
   }, [fetchUsers])
 
-  // View user details
   async function handleViewDetail(user) {
     setSelectedUser(user)
     setDetailLoading(true)
@@ -122,7 +118,6 @@ export default function UsersPage() {
     }
   }
 
-  // Toggle user status
   async function handleToggleStatus(user) {
     const newStatus = user.status?.toLowerCase() === 'active' ? 'InActive' : 'Active'
     try {
@@ -164,7 +159,6 @@ export default function UsersPage() {
       )}
 
       <div className="table-container">
-        {/* Toolbar */}
         <div className="table-toolbar">
           <div className="table-toolbar-left">
             <span className="table-title">User List</span>
@@ -200,7 +194,6 @@ export default function UsersPage() {
           </div>
         </div>
 
-        {/* Table */}
         <div className="table-scroll table-fixed" style={{ minHeight: 565 }}>
           <table className="admin-table users-table">
             <thead>
@@ -234,12 +227,10 @@ export default function UsersPage() {
                 <>
                   {users.map((user) => (
                     <tr key={user.id} className="user-row">
-                      {/* Username */}
                       <td>
                         <span className="user-username">{user.username}</span>
                       </td>
 
-                      {/* Tên hiển thị + avatar */}
                       <td>
                         <div className="user-display-cell">
                           <div
@@ -255,47 +246,40 @@ export default function UsersPage() {
                         </div>
                       </td>
 
-                      {/* Email */}
                       <td>
                         <span className="user-email" title={user.email || ''}>
                           {user.email || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Not updated</span>}
                         </span>
                       </td>
 
-                      {/* Vai trò */}
                       <td>
                         <span className={`badge ${user.role === 'admin' ? 'badge-purple' : 'badge-info'}`}>
                           {user.role || 'user'}
                         </span>
                       </td>
 
-                      {/* Coins */}
                       <td>
                         <span className="wallet-coins">
                           🪙 {Number(user.coins || 0).toLocaleString()}
                         </span>
                       </td>
 
-                      {/* Gems */}
                       <td>
                         <span className="wallet-gems">
                           💎 {Number(user.gems || 0).toLocaleString()}
                         </span>
                       </td>
 
-                      {/* Trạng thái */}
                       <td>
                         <StatusBadge status={user.status} />
                       </td>
 
-                      {/* Ngày tạo */}
                       <td className="user-date">
                         {user.created_at
                           ? new Date(user.created_at).toLocaleDateString('en-US')
                           : '—'}
                       </td>
 
-                      {/* Thao tác */}
                       <td>
                         <div className="row-actions">
                           <button
@@ -335,7 +319,6 @@ export default function UsersPage() {
           </table>
         </div>
 
-        {/* Pagination */}
         <div className="pagination">
           <span className="pagination-info">
             Page {page} of {totalPages} ({total} results)
@@ -372,7 +355,6 @@ export default function UsersPage() {
         </div>
       </div>
 
-      {/* User Detail Modal */}
       {selectedUser && (
         <div className="modal-overlay" onClick={() => setSelectedUser(null)}>
           <div className="modal user-detail-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
@@ -382,7 +364,6 @@ export default function UsersPage() {
             </div>
 
             <div className="modal-body">
-              {/* Avatar + tên */}
               <div className="user-detail-hero">
                 <div
                   className="user-detail-big-avatar"
@@ -403,7 +384,6 @@ export default function UsersPage() {
                 </div>
               </div>
 
-              {/* Info rows */}
               <div className="user-detail-rows">
                 <div className="detail-row">
                   <span className="detail-key">User ID</span>

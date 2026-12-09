@@ -47,9 +47,8 @@ function StatusBadge({ status }) {
 }
 
 export default function TransactionsPage() {
-  const [activeTab, setActiveTab] = useState('payments') // 'payments' | 'purchases'
+  const [activeTab, setActiveTab] = useState('payments')
 
-  // ── Tab 1: Gem Top-Up Payments state ──
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -61,13 +60,12 @@ export default function TransactionsPage() {
   const [selected, setSelected] = useState(null)
   const [errorMsg, setErrorMsg] = useState(null)
 
-  // ── Tab 2: Shop Purchases state ──
   const [pSearch, setPSearch] = useState('')
   const [debouncedPSearch, setDebouncedPSearch] = useState('')
-  const [currencyFilter, setCurrencyFilter] = useState('all') // 'all' | 'coins' | 'gems'
-  const [filterUser, setFilterUser] = useState(null) // { id, username, display_name } | null
-  const [sortBy, setSortBy] = useState('purchased_at') // 'purchased_at' | 'user' | 'total_price'
-  const [sortOrder, setSortOrder] = useState('desc') // 'asc' | 'desc'
+  const [currencyFilter, setCurrencyFilter] = useState('all')
+  const [filterUser, setFilterUser] = useState(null)
+  const [sortBy, setSortBy] = useState('purchased_at')
+  const [sortOrder, setSortOrder] = useState('desc')
   const [pPage, setPPage] = useState(1)
   const [purchases, setPurchases] = useState([])
   const [pTotal, setPTotal] = useState(0)
@@ -76,7 +74,6 @@ export default function TransactionsPage() {
   const [selectedPurchase, setSelectedPurchase] = useState(null)
   const [pErrorMsg, setPErrorMsg] = useState(null)
 
-  // Debounce search (Payments)
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search)
@@ -85,7 +82,6 @@ export default function TransactionsPage() {
     return () => clearTimeout(timer)
   }, [search])
 
-  // Debounce search (Purchases)
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedPSearch(pSearch)
@@ -219,7 +215,6 @@ export default function TransactionsPage() {
         </div>
       </div>
 
-      {/* Main Switcher Tabs */}
       <div className="admin-txn-switcher" role="tablist">
         <button
           type="button"
@@ -616,7 +611,6 @@ export default function TransactionsPage() {
         </>
       )}
 
-      {/* Modal: Top-Up Payment Details */}
       {selected && (
         <div className="modal-overlay" onClick={() => setSelected(null)}>
           <div className="modal txn-modal-dialog" onClick={(e) => e.stopPropagation()} role="dialog">
@@ -651,7 +645,6 @@ export default function TransactionsPage() {
         </div>
       )}
 
-      {/* Modal: Shop Purchase Details */}
       {selectedPurchase && (
         <div className="modal-overlay" onClick={() => setSelectedPurchase(null)}>
           <div className="modal txn-modal-dialog" onClick={(e) => e.stopPropagation()} role="dialog">
