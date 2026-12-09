@@ -45,7 +45,7 @@ function App() {
           navigate(target, { replace: true })
         })
         .catch((err) => {
-          console.warn('[SSO] Automatic sign-in failed or the ticket expired:', err)
+          console.warn('[SSO] Đăng nhập tự động thất bại hoặc ticket hết hạn:', err)
           params.delete('ticket')
           params.delete('sso_ticket')
           const remaining = params.toString()

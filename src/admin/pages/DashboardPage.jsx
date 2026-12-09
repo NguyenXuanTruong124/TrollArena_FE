@@ -68,7 +68,7 @@ function getAvatarGradient(id = '') {
 
 const fmtPrice = (v, curr = 'VND') => {
   if (!v && v !== 0) return '0 VND'
-  return `${Number(v).toLocaleString('en-US')} ${curr}`
+  return `${Number(v).toLocaleString('vi-VN')} ${curr}`
 }
 
 const fmtShortNumber = (val) => {

@@ -137,14 +137,14 @@ export default function PaymentHistoryPage() {
 
   const formatVND = (num) => {
     const val = typeof num === 'string' ? parseFloat(num) : num
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'VND' }).format(val || 0)
+    return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(val || 0)
   }
 
   const formatDate = (isoString) => {
     if (!isoString) return '—'
     try {
       const date = new Date(isoString)
-      return date.toLocaleString('en-US', {
+      return date.toLocaleString('vi-VN', {
         hour: '2-digit',
         minute: '2-digit',
         second: '2-digit',

@@ -51,7 +51,7 @@ function Modal({ title, onClose, children, footer }) {
 
 function formatVND(val) {
   if (val === undefined || val === null) return '0 ₫'
-  return Number(val).toLocaleString('en-US') + ' ₫'
+  return Number(val).toLocaleString('vi-VN') + ' ₫'
 }
 
 export default function GemPackagesPage() {

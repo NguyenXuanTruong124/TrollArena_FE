@@ -184,7 +184,7 @@ export default function TransactionsPage() {
       : <CaretDown size={13} weight="bold" />
   }
 
-  const fmtPrice = (v) => `₫${Number(v || 0).toLocaleString('en-US')}`
+  const fmtPrice = (v) => `₫${Number(v || 0).toLocaleString('vi-VN')}`
 
   const handleRefresh = () => {
     if (activeTab === 'payments') fetchPayments()
