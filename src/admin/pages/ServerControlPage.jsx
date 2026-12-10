@@ -13,6 +13,7 @@ export default function ServerControlPage() {
   const [overview, setOverview] = useState(null)
   const [error, setError] = useState('')
   const [connectionError, setConnectionError] = useState('')
+  const [jobConnectionError, setJobConnectionError] = useState('')
   const [notice, setNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [job, setJob] = useState(null)
@@ -74,12 +75,15 @@ export default function ServerControlPage() {
 
   useEffect(() => {
     if (!jobId) return
+    setJobConnectionError('')
+    setNotice('')
     const controller = new AbortController()
     let timer
     async function poll() {
       try {
         const value = await manager.job(jobId, controller.signal)
         if (controller.signal.aborted) return
+        setJobConnectionError('')
         setJob(value)
         if (running(value)) timer = setTimeout(poll, 1500)
         else if (terminalHandled.current !== value.id) {
@@ -102,7 +106,13 @@ export default function ServerControlPage() {
         }
       } catch (err) {
         if (!controller.signal.aborted) {
-          setError(errorText(err))
+          const status = err.response?.status
+          if (status >= 400 && status < 500 && ![408, 429].includes(status)) {
+            setJobConnectionError('')
+            setError(errorText(err))
+            return
+          }
+          setJobConnectionError('Reconnecting to task status. Updates will resume automatically.')
           timer = setTimeout(poll, 5000)
         }
       }
@@ -200,6 +210,7 @@ export default function ServerControlPage() {
       {Object.entries(names).map(([key, name]) => <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>{name}</button>)}
     </nav>
     {(error || connectionError) && <div className="alert alert-error" role="alert">{error || connectionError}</div>}
+    {jobConnectionError && <div className="alert alert-warning" role="status">{jobConnectionError}</div>}
     {notice && <p className="sc-notice" role="status">{notice}</p>}
     {busy && <p className="sc-notice" role="status">The VM is processing a task. You can leave this page; the task will keep running on the server.</p>}
     {!overview && !connectionError && <p role="status">Loading VM status…</p>}
