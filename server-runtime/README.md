@@ -52,3 +52,11 @@ CORS của cầu nối được xác nhận qua chính BE. Thêm domain FE vào 
 ## Kiểm tra
 
 npm test kiểm tra 401/403, admin, CORS/preflight, giới hạn action/field, luồng ZIP và cấu hình với backend giả lập. npm run build kiểm tra bundle FE. Với VM thật, kiểm tra request chưa đăng nhập trả 401, tài khoản người chơi trả 403, admin nạp được overview và danh sách nhánh. Build/deploy thực tế có ảnh hưởng dịch vụ, chỉ chạy sau khi đã chọn đúng nhánh và xác nhận trên UI.
+
+## Local FE using the existing VM
+
+Use `npm run dev:vm` and sign in with a VM admin account. Vite forwards login and
+management through the public VM API, even if `.env` points the application API
+to a local BE. The gateway and agent stay on the VM; do not install them on the
+frontend developer's laptop. In normal dev mode, management requests use their
+own VM target (`DEV_SERVER_MANAGER_API_TARGET`) and retain VM authentication.
