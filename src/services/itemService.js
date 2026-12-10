@@ -10,7 +10,6 @@ const itemService = {
     return axiosInstance.post('/api/admin/items', {
       name: data.name,
       categoryId: data.categoryId,
-      itemType: data.itemType || 'weapon',
       price: Number(data.price),
       currencyType: data.currencyType || 'coins',
       isActive: data.isActive !== undefined ? data.isActive : true,
