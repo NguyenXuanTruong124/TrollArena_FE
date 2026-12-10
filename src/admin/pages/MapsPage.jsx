@@ -2,8 +2,8 @@ import { useState, useEffect, useCallback } from 'react'
 import { Plus, PencilSimple, Trash, MagnifyingGlass, X, ArrowClockwise, WarningCircle } from '@phosphor-icons/react'
 import { mapService } from '@/services'
 import { useToastContext } from '@/context/ToastContext'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './MapsPage.css'
-
 
 const THEME_COLORS = {
   fire:   { bg: 'rgba(239,68,68,0.12)',   color: 'var(--error)',   emoji: '🔥' },
@@ -26,7 +26,6 @@ export default function MapsPage() {
   const [form, setForm] = useState({ code: '', name: '', description: '', maxPlayers: 4, isActive: true, theme: 'ice' })
   const [saving, setSaving] = useState(false)
 
-  // Debounce search
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search)
@@ -51,9 +50,9 @@ export default function MapsPage() {
         throw new Error('Invalid data format')
       }
     } catch (err) {
-      console.error('Lỗi khi tải bản đồ:', err.message)
+      console.error('Error loading maps:', err.message)
       setMaps([])
-      setErrorMsg(err.response?.data?.message || err.message || 'Không thể kết nối tới máy chủ.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load maps. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -84,7 +83,7 @@ export default function MapsPage() {
 
   async function handleSave() {
     if (!form.name.trim() || !form.code.trim()) {
-      toast.warning('Vui lòng nhập tên và mã bản đồ')
+      toast.warning('Please enter map name and code')
       return
     }
 
@@ -98,7 +97,7 @@ export default function MapsPage() {
           maxPlayers: Number(form.maxPlayers),
           isActive: form.isActive,
         })
-        toast.success(`Đã cập nhật bản đồ "${form.name}" thành công`)
+        toast.success(`Map "${form.name}" updated successfully`)
       } else {
         await mapService.createMap({
           code: form.code,
@@ -107,12 +106,12 @@ export default function MapsPage() {
           maxPlayers: Number(form.maxPlayers),
           isActive: form.isActive,
         })
-        toast.success(`Đã thêm bản đồ "${form.name}" thành công`)
+        toast.success(`Map "${form.name}" added successfully`)
       }
       setShowModal(false)
       fetchMaps()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Lỗi khi lưu bản đồ')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to save map.'))
     } finally {
       setSaving(false)
     }
@@ -130,15 +129,15 @@ export default function MapsPage() {
     <>
       <div className="page-header">
         <div className="page-title-group">
-          <h1 className="page-title">Bản đồ trò chơi</h1>
-          <p className="page-subtitle">Quản lý các địa điểm thi đấu, cấu hình người chơi và trạng thái bản đồ.</p>
+          <h1 className="page-title">Game Maps</h1>
+          <p className="page-subtitle">Manage arenas, player configurations, and map availability.</p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-secondary" onClick={fetchMaps} disabled={loading} title="Làm mới">
-            <ArrowClockwise size={16} className={loading ? 'spin' : ''} /> Làm mới
+          <button className="btn btn-secondary" onClick={fetchMaps} disabled={loading} title="Refresh">
+            <ArrowClockwise size={16} className={loading ? 'spin' : ''} /> Refresh
           </button>
           <button className="btn btn-primary" onClick={openAdd}>
-            <Plus size={16} /> Thêm bản đồ
+            <Plus size={16} /> Add Map
           </button>
         </div>
       </div>
@@ -150,24 +149,23 @@ export default function MapsPage() {
         </div>
       )}
 
-      {/* Filter Toolbar */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 20 }}>
         <div className="search-box" style={{ maxWidth: 300, flex: 1 }}>
           <MagnifyingGlass className="search-box-icon" size={14} />
           <input
             type="search"
-            placeholder="Tìm tên hoặc mã bản đồ..."
+            placeholder="Search map name or code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            aria-label="Tìm bản đồ"
+            aria-label="Search maps"
           />
         </div>
 
         <div className="tabs">
           {[
-            { id: 'all', label: 'Tất cả' },
-            { id: 'active', label: 'Hoạt động' },
-            { id: 'inactive', label: 'Tạm dừng' },
+            { id: 'all', label: 'All' },
+            { id: 'active', label: 'Active' },
+            { id: 'inactive', label: 'Inactive' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -180,11 +178,10 @@ export default function MapsPage() {
         </div>
       </div>
 
-      {/* Maps Grid */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: '60px 0', color: 'var(--text-muted)' }}>
           <ArrowClockwise size={24} className="spin" style={{ marginBottom: 8 }} />
-          <div>Đang tải danh sách bản đồ...</div>
+          <div>Loading map list...</div>
         </div>
       ) : (
         <div className="maps-grid">
@@ -211,7 +208,7 @@ export default function MapsPage() {
                     }}
                   >
                     <span className="badge-dot" style={{ background: isActive ? 'var(--success)' : 'var(--text-dim)' }} />
-                    {isActive ? 'Hoạt động' : 'Tạm dừng'}
+                    {isActive ? 'Active' : 'Inactive'}
                   </span>
                 </div>
 
@@ -223,27 +220,27 @@ export default function MapsPage() {
                     </div>
                   </div>
 
-                  <p className="map-card-desc">{map.description || 'Không có mô tả cho bản đồ này.'}</p>
+                  <p className="map-card-desc">{map.description || 'No description available for this map.'}</p>
 
                   <div className="map-card-meta">
                     <span className="map-meta-item">
-                      👥 Tối đa {map.maxPlayers || map.max_players || 4} người
+                      👥 Max {map.maxPlayers || map.max_players || 4} players
                     </span>
                     <span className="map-meta-item">
-                      🎮 Đã chơi: {map.totalMatchesPlayed ?? 0} trận
+                      🎮 Played: {map.totalMatchesPlayed ?? 0} matches
                     </span>
                   </div>
 
                   <div className="map-card-footer">
                     <span className="map-card-date">
-                      {map.createdAt ? new Date(map.createdAt).toLocaleDateString('vi-VN') : '—'}
+                      {map.createdAt ? new Date(map.createdAt).toLocaleDateString('en-US') : '—'}
                     </span>
                     <div className="map-card-actions">
                       <button
                         className="btn btn-ghost btn-icon btn-sm"
                         onClick={() => openEdit(map)}
-                        aria-label={`Sửa ${map.name}`}
-                        title="Chỉnh sửa"
+                        aria-label={`Edit ${map.name}`}
+                        title="Edit"
                       >
                         <PencilSimple size={14} />
                       </button>
@@ -256,24 +253,23 @@ export default function MapsPage() {
         </div>
       )}
 
-      {/* Add / Edit Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={() => setShowModal(false)}>
           <div className="modal" style={{ maxWidth: 500 }} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="modal-header">
-              <h2 className="modal-title">{editItem ? `Sửa bản đồ: ${editItem.name}` : 'Thêm bản đồ mới'}</h2>
-              <button className="modal-close" onClick={() => setShowModal(false)} aria-label="Đóng">
+              <h2 className="modal-title">{editItem ? `Edit Map: ${editItem.name}` : 'Add New Map'}</h2>
+              <button className="modal-close" onClick={() => setShowModal(false)} aria-label="Close">
                 <X size={16} />
               </button>
             </div>
             <div className="modal-body">
               <div className="form-group">
                 <label className="form-label">
-                  Tên bản đồ <span className="form-required">*</span>
+                  Map Name <span className="form-required">*</span>
                 </label>
                 <input
                   className="form-input"
-                  placeholder="Đấu trường Băng..."
+                  placeholder="Frozen Arena..."
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                 />
@@ -282,7 +278,7 @@ export default function MapsPage() {
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div className="form-group">
                   <label className="form-label">
-                    Mã bản đồ (Code) <span className="form-required">*</span>
+                    Map Code <span className="form-required">*</span>
                   </label>
                   <input
                     className="form-input"
@@ -293,7 +289,7 @@ export default function MapsPage() {
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Số người chơi tối đa</label>
+                  <label className="form-label">Max Players</label>
                   <input
                     type="number"
                     className="form-input"
@@ -306,10 +302,10 @@ export default function MapsPage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Mô tả bản đồ</label>
+                <label className="form-label">Map Description</label>
                 <textarea
                   className="form-textarea"
-                  placeholder="Mô tả bối cảnh, cạm bẫy trong bản đồ..."
+                  placeholder="Describe setting, terrain, and traps in this map..."
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
                   style={{ minHeight: 80 }}
@@ -323,16 +319,16 @@ export default function MapsPage() {
                     checked={form.isActive}
                     onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
                   />
-                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>Kích hoạt bản đồ này cho người chơi</span>
+                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>Activate this map for players</span>
                 </label>
               </div>
             </div>
             <div className="modal-footer">
               <button className="btn btn-ghost" onClick={() => setShowModal(false)}>
-                Hủy
+                Cancel
               </button>
               <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                {saving ? 'Đang lưu...' : editItem ? 'Lưu thay đổi' : 'Tạo bản đồ'}
+                {saving ? 'Saving...' : editItem ? 'Save Changes' : 'Create Map'}
               </button>
             </div>
           </div>

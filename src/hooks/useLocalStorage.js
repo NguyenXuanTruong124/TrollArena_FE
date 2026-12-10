@@ -1,10 +1,5 @@
 import { useState, useEffect } from 'react'
 
-/**
- * useLocalStorage - hook lưu state vào localStorage
- * @param {string} key - key trong localStorage
- * @param {*} initialValue - giá trị mặc định
- */
 const useLocalStorage = (key, initialValue) => {
   const [storedValue, setStoredValue] = useState(() => {
     try {

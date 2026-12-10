@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import {
   Plus,
   PencilSimple,
@@ -16,23 +17,40 @@ function StatusBadge({ isActive }) {
   return isActive ? (
     <span className="badge badge-success">
       <span className="badge-dot" style={{ background: 'var(--success)' }} />
-      Đang hiển thị
+      Active
     </span>
   ) : (
     <span className="badge badge-muted">
       <span className="badge-dot" style={{ background: 'var(--text-dim)' }} />
-      Đã ẩn
+      Hidden
     </span>
   )
 }
 
 function Modal({ title, onClose, children, footer }) {
+  const isMouseDownOnBackdrop = useRef(false)
+
+  const handleMouseDown = (e) => {
+    isMouseDownOnBackdrop.current = (e.target === e.currentTarget)
+  }
+
+  const handleMouseUp = (e) => {
+    if (isMouseDownOnBackdrop.current && e.target === e.currentTarget) {
+      onClose()
+    }
+    isMouseDownOnBackdrop.current = false
+  }
+
   return (
-    <div className="modal-overlay" onClick={onClose}>
+    <div
+      className="modal-overlay"
+      onMouseDown={handleMouseDown}
+      onMouseUp={handleMouseUp}
+    >
       <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="modal-header">
           <h2 className="modal-title">{title}</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Đóng">
+          <button className="modal-close" onClick={onClose} aria-label="Close">
             <X size={16} />
           </button>
         </div>
@@ -47,7 +65,7 @@ export default function CategoriesPage() {
   const toast = useToastContext()
   const [categories, setCategories] = useState([])
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('all') // 'all' | 'active' | 'inactive'
+  const [statusFilter, setStatusFilter] = useState('all')
   const [showAdd, setShowAdd] = useState(false)
   const [editItem, setEditItem] = useState(null)
   const [form, setForm] = useState({ name: '', description: '', isActive: true })
@@ -63,12 +81,12 @@ export default function CategoriesPage() {
       if (res && (res.data || Array.isArray(res))) {
         setCategories(res.data || res)
       } else {
-        throw new Error('Dữ liệu không hợp lệ')
+        throw new Error('Invalid data')
       }
     } catch (err) {
-      console.error('Lỗi khi tải danh mục:', err.message)
+      console.error('Error loading categories:', err.message)
       setCategories([])
-      setErrorMsg(err.response?.data?.message || err.message || 'Không thể kết nối tới máy chủ.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load categories. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -113,20 +131,20 @@ export default function CategoriesPage() {
       await categoryService.updateCategory(cat.id, { isActive: nextActive })
       toast.success(
         nextActive
-          ? `Đã kích hoạt hiển thị danh mục "${cat.name}"`
-          : `Đã ẩn danh mục "${cat.name}" khỏi Shop`
+          ? `Category "${cat.name}" has been enabled`
+          : `Category "${cat.name}" has been hidden from Shop`
       )
       fetchCategories()
     } catch (err) {
       toast.error(
-        err.response?.data?.message || err.message || 'Không thể cập nhật trạng thái danh mục'
+        getFriendlyErrorMessage(err, 'Failed to update category status.')
       )
     }
   }
 
   async function handleSave() {
     if (!form.name.trim()) {
-      toast.warning('Vui lòng nhập tên danh mục')
+      toast.warning('Please enter category name')
       return
     }
 
@@ -138,20 +156,20 @@ export default function CategoriesPage() {
           description: form.description?.trim() || '',
           isActive: form.isActive,
         })
-        toast.success(`Đã cập nhật danh mục "${form.name}" thành công`)
+        toast.success(`Category "${form.name}" updated successfully`)
       } else {
         await categoryService.createCategory({
           name: form.name.trim(),
           description: form.description?.trim() || '',
           isActive: form.isActive,
         })
-        toast.success(`Đã thêm danh mục "${form.name}" thành công`)
+        toast.success(`Category "${form.name}" added successfully`)
       }
       setShowAdd(false)
       setEditItem(null)
       fetchCategories()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Không thể lưu danh mục')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to save category.'))
     } finally {
       setSaving(false)
     }
@@ -164,12 +182,12 @@ export default function CategoriesPage() {
     <>
       <div className="page-header">
         <div className="page-title-group">
-          <h1 className="page-title">Danh mục vật phẩm</h1>
-          <p className="page-subtitle">Quản lý các nhóm phân loại item và trạng thái hiển thị trong cửa hàng game.</p>
+          <h1 className="page-title">Item Categories</h1>
+          <p className="page-subtitle">Manage item categories and visibility in the game store.</p>
         </div>
         <div className="page-actions">
           <button className="btn btn-primary" onClick={openAdd}>
-            <Plus size={16} /> Thêm danh mục
+            <Plus size={16} /> Add Category
           </button>
         </div>
       </div>
@@ -184,31 +202,30 @@ export default function CategoriesPage() {
       <div className="table-container">
         <div className="table-toolbar">
           <div className="table-toolbar-left">
-            <span className="table-title">Danh sách phân loại</span>
+            <span className="table-title">Category List</span>
             <span className="table-count">{filtered.length}</span>
 
-            {/* Filter Tabs */}
             <div className="category-status-tabs">
               <button
                 type="button"
                 className={`cat-tab-btn ${statusFilter === 'all' ? 'active' : ''}`}
                 onClick={() => setStatusFilter('all')}
               >
-                Tất cả ({categories.length})
+                All ({categories.length})
               </button>
               <button
                 type="button"
                 className={`cat-tab-btn ${statusFilter === 'active' ? 'active' : ''}`}
                 onClick={() => setStatusFilter('active')}
               >
-                Đang hiển thị ({activeCount})
+                Active ({activeCount})
               </button>
               <button
                 type="button"
                 className={`cat-tab-btn ${statusFilter === 'inactive' ? 'active' : ''}`}
                 onClick={() => setStatusFilter('inactive')}
               >
-                Đã ẩn ({inactiveCount})
+                Hidden ({inactiveCount})
               </button>
             </div>
 
@@ -216,10 +233,10 @@ export default function CategoriesPage() {
               <MagnifyingGlass className="search-box-icon" size={14} />
               <input
                 type="search"
-                placeholder="Tìm danh mục..."
+                placeholder="Search categories..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                aria-label="Tìm kiếm danh mục"
+                aria-label="Search categories"
               />
             </div>
           </div>
@@ -229,11 +246,11 @@ export default function CategoriesPage() {
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Tên danh mục</th>
-                <th>Mô tả</th>
-                <th>Số lượng items</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
+                <th>Category Name</th>
+                <th>Description</th>
+                <th>Item Count</th>
+                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -264,18 +281,18 @@ export default function CategoriesPage() {
                           className={`btn btn-ghost btn-icon btn-sm ${
                             isActive ? 'btn-action-visible' : 'btn-action-hidden'
                           }`}
-                          title={isActive ? 'Bấm để ẩn danh mục khỏi Shop' : 'Bấm để hiển thị lại danh mục'}
+                          title={isActive ? 'Click to hide category from Shop' : 'Click to show category in Shop'}
                           onClick={() => handleToggleStatus(cat)}
-                          aria-label={isActive ? `Ẩn ${cat.name}` : `Hiển thị ${cat.name}`}
+                          aria-label={isActive ? `Hide ${cat.name}` : `Show ${cat.name}`}
                         >
                           {isActive ? <Eye size={15} /> : <EyeSlash size={15} />}
                         </button>
                         <button
                           type="button"
                           className="btn btn-ghost btn-icon btn-sm"
-                          title="Chỉnh sửa danh mục"
+                          title="Edit category"
                           onClick={() => openEdit(cat)}
-                          aria-label={`Chỉnh sửa ${cat.name}`}
+                          aria-label={`Edit ${cat.name}`}
                         >
                           <PencilSimple size={15} />
                         </button>
@@ -287,7 +304,7 @@ export default function CategoriesPage() {
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={5} className="table-empty-state">
-                    Không tìm thấy danh mục nào phù hợp
+                    No matching categories found
                   </td>
                 </tr>
               )}
@@ -296,29 +313,28 @@ export default function CategoriesPage() {
         </div>
       </div>
 
-      {/* Add Modal */}
       {showAdd && (
         <Modal
-          title="Thêm danh mục"
+          title="Add Category"
           onClose={() => setShowAdd(false)}
           footer={
             <>
               <button className="btn btn-ghost" onClick={() => setShowAdd(false)}>
-                Hủy
+                Cancel
               </button>
               <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                {saving ? 'Đang lưu...' : 'Lưu danh mục'}
+                {saving ? 'Saving...' : 'Save Category'}
               </button>
             </>
           }
         >
           <div className="form-group">
             <label className="form-label">
-              Tên danh mục <span className="form-required">*</span>
+              Category Name <span className="form-required">*</span>
             </label>
             <input
               className="form-input"
-              placeholder="Vũ khí, Trang phục..."
+              placeholder="Weapons, Skins..."
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               autoFocus
@@ -327,10 +343,10 @@ export default function CategoriesPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Mô tả</label>
+            <label className="form-label">Description</label>
             <textarea
               className="form-textarea"
-              placeholder="Mô tả về danh mục này..."
+              placeholder="Description for this category..."
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               style={{ minHeight: 80 }}
@@ -346,39 +362,38 @@ export default function CategoriesPage() {
               />
               <span className="cat-switch" />
               <span className="cat-toggle-text">
-                {form.isActive ? 'Cho phép hiển thị trong Shop' : 'Ẩn danh mục khỏi Shop'}
+                {form.isActive ? 'Visible in Shop' : 'Hidden from Shop'}
               </span>
             </label>
             <p className="form-hint" style={{ marginTop: 4 }}>
-              Khi tắt, danh mục này sẽ tạm ẩn khỏi giao diện Shop của game và web.
+              When disabled, this category will be temporarily hidden from the game and web shop.
             </p>
           </div>
         </Modal>
       )}
 
-      {/* Edit Modal */}
       {editItem && (
         <Modal
-          title="Chỉnh sửa danh mục"
+          title="Edit Category"
           onClose={() => setEditItem(null)}
           footer={
             <>
               <button className="btn btn-ghost" onClick={() => setEditItem(null)}>
-                Hủy
+                Cancel
               </button>
               <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+                {saving ? 'Saving...' : 'Save Changes'}
               </button>
             </>
           }
         >
           <div className="form-group">
             <label className="form-label">
-              Tên danh mục <span className="form-required">*</span>
+              Category Name <span className="form-required">*</span>
             </label>
             <input
               className="form-input"
-              placeholder="Vũ khí, Trang phục..."
+              placeholder="Weapons, Skins..."
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               autoFocus
@@ -387,10 +402,10 @@ export default function CategoriesPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Mô tả</label>
+            <label className="form-label">Description</label>
             <textarea
               className="form-textarea"
-              placeholder="Mô tả về danh mục này..."
+              placeholder="Description for this category..."
               value={form.description}
               onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
               style={{ minHeight: 80 }}
@@ -406,11 +421,11 @@ export default function CategoriesPage() {
               />
               <span className="cat-switch" />
               <span className="cat-toggle-text">
-                {form.isActive ? 'Cho phép hiển thị trong Shop' : 'Ẩn danh mục khỏi Shop'}
+                {form.isActive ? 'Visible in Shop' : 'Hidden from Shop'}
               </span>
             </label>
             <p className="form-hint" style={{ marginTop: 4 }}>
-              Khi tắt, danh mục này sẽ tạm ẩn khỏi giao diện Shop của game và web.
+              When disabled, this category will be temporarily hidden from the game and web shop.
             </p>
           </div>
         </Modal>

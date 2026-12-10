@@ -1,12 +1,31 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import Navbar from '@/components/Navbar'
 import paymentService from '@/services/paymentService'
 import authService from '@/services/authService'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './PaymentHistoryPage.css'
 
+const SKIN_DISPLAY_NAMES = {
+  reiny_default: 'Reiny (Default)',
+  reiny_forest: 'Forest Reiny',
+  reiny_ice: 'Ice Reiny',
+  reiny_santa: 'Santa Reiny',
+}
+
+function formatItemDisplayName(rawName) {
+  if (!rawName) return 'Unknown Item'
+  const key = rawName.toLowerCase()
+  if (SKIN_DISPLAY_NAMES[key]) return SKIN_DISPLAY_NAMES[key]
+  return rawName
+    .split('_')
+    .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+    .join(' ')
+}
+
 export default function PaymentHistoryPage() {
-  const navigate = useNavigate()
+  const [activeTab, setActiveTab] = useState('topup')
+
   const [history, setHistory] = useState([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -19,11 +38,18 @@ export default function PaymentHistoryPage() {
   const [cancellingCode, setCancellingCode] = useState(null)
   const [cancelSuccessMsg, setCancelSuccessMsg] = useState('')
 
-  const currentUser = authService.getCurrentUser()
+  const [purchases, setPurchases] = useState([])
+  const [purchaseTotal, setPurchaseTotal] = useState(0)
+  const [purchasePage, setPurchasePage] = useState(1)
+  const [purchaseTotalPages, setPurchaseTotalPages] = useState(1)
+  const [currencyFilter, setCurrencyFilter] = useState('all')
+  const [purchaseLoading, setPurchaseLoading] = useState(false)
+  const [purchaseError, setPurchaseError] = useState('')
+
   const isAuthenticated = authService.isAuthenticated()
 
   const handleCancelOrder = async (orderCode) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${orderCode} không?`)) {
+    if (!window.confirm(`Are you sure you want to cancel order #${orderCode}?`)) {
       return
     }
 
@@ -31,8 +57,7 @@ export default function PaymentHistoryPage() {
       setCancellingCode(orderCode)
       setError('')
       const res = await paymentService.cancelPayment(orderCode)
-      setCancelSuccessMsg(res?.message || 'Hủy đơn nạp tiền thành công!')
-      // Cập nhật trạng thái trực tiếp trong danh sách giao dịch
+      setCancelSuccessMsg(res?.message || 'Top-up order cancelled successfully!')
       setHistory((prev) =>
         prev.map((item) =>
           item.orderCode === orderCode || item.transactionId === orderCode
@@ -43,11 +68,7 @@ export default function PaymentHistoryPage() {
       setTimeout(() => setCancelSuccessMsg(''), 4000)
     } catch (err) {
       console.error('Cancel order error:', err)
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        'Không thể hủy đơn nạp. Vui lòng thử lại.'
-      setError(msg)
+      setError(getFriendlyErrorMessage(err, 'Unable to cancel order. Please try again.'))
     } finally {
       setCancellingCode(null)
     }
@@ -72,20 +93,41 @@ export default function PaymentHistoryPage() {
       }
     } catch (err) {
       console.error('Failed to load payment history:', err)
-      const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        err.message ||
-        'Không thể tải lịch sử giao dịch. Vui lòng thử lại.'
-      setError(msg)
+      setError(getFriendlyErrorMessage(err, 'Failed to load transaction history. Please try again.'))
     } finally {
       setLoading(false)
     }
   }, [limit])
 
+  const loadShopPurchases = useCallback(async (currentPage = 1) => {
+    if (!authService.isAuthenticated()) {
+      setPurchaseLoading(false)
+      return
+    }
+
+    try {
+      setPurchaseLoading(true)
+      setPurchaseError('')
+      const res = await paymentService.getMyShopPurchases({ page: currentPage, limit })
+      if (res) {
+        const list = res.data || (Array.isArray(res) ? res : [])
+        setPurchases(list)
+        setPurchaseTotal(res.total ?? list.length)
+        setPurchaseTotalPages(res.totalPages || Math.ceil((res.total ?? list.length) / limit) || 1)
+        setPurchasePage(res.page || currentPage)
+      }
+    } catch (err) {
+      console.error('Failed to load shop purchases:', err)
+      setPurchaseError(getFriendlyErrorMessage(err, 'Failed to load shop purchase history. Please try again.'))
+    } finally {
+      setPurchaseLoading(false)
+    }
+  }, [limit])
+
   useEffect(() => {
     loadHistory(1)
-  }, [loadHistory])
+    loadShopPurchases(1)
+  }, [loadHistory, loadShopPurchases])
 
   const copyToClipboard = (text, id) => {
     navigator.clipboard.writeText(String(text))
@@ -115,277 +157,489 @@ export default function PaymentHistoryPage() {
     }
   }
 
-  // Filter history items by status locally or via list
   const filteredHistory = history.filter((item) => {
     if (statusFilter === 'all') return true
     return item.status?.toLowerCase() === statusFilter.toLowerCase()
   })
 
-  // Calculate summary stats
   const completedItems = history.filter((i) => i.status?.toLowerCase() === 'completed')
   const totalCompletedAmount = completedItems.reduce((acc, curr) => acc + (parseFloat(curr.amount) || 0), 0)
   const totalCompletedGems = completedItems.reduce((acc, curr) => acc + (parseInt(curr.gemAmount, 10) || 0), 0)
+
+  const filteredPurchases = purchases.filter((p) => {
+    if (currencyFilter === 'all') return true
+    return (p.currency_used || 'coins').toLowerCase() === currencyFilter
+  })
+
+  const totalCoinsSpent = purchases
+    .filter((p) => (p.currency_used || 'coins').toLowerCase() === 'coins')
+    .reduce((acc, curr) => acc + (Number(curr.total_price) || 0), 0)
+  const totalGemsSpent = purchases
+    .filter((p) => (p.currency_used || '').toLowerCase() === 'gems')
+    .reduce((acc, curr) => acc + (Number(curr.total_price) || 0), 0)
 
   return (
     <div className="history-page">
       <Navbar />
 
       <div className="history-container">
-        {/* Header Title */}
         <div className="history-header">
           <div className="history-pill">
             <span className="pill-icon">📜</span>
-            <span>LỊCH SỬ NẠP GEMS</span>
+            <span>TRANSACTION &amp; PURCHASE HISTORY</span>
           </div>
           <div className="history-header-row">
             <div>
-              <h1 className="history-title">Lịch Sử Giao Dịch Của Tôi</h1>
+              <h1 className="history-title">My Transaction History</h1>
               <p className="history-subtitle">
-                Xem lại danh sách tất cả các đơn nạp tiền, mã VietQR và trạng thái cộng Gems vào tài khoản.
+                Review your Gem top-up orders, VietQR statuses, and in-game cosmetic shop purchases.
               </p>
             </div>
             <Link to="/topup" className="btn-topup-more">
               <span>💎</span>
-              <span>Nạp Thêm Gems</span>
+              <span>Top-Up More Gems</span>
             </Link>
           </div>
         </div>
 
-        {/* Not Authenticated Warning */}
         {!isAuthenticated ? (
           <div className="history-guest-card">
             <div className="guest-icon">🔒</div>
-            <h3 className="guest-title">Vui Lòng Đăng Nhập</h3>
+            <h3 className="guest-title">Please Sign In</h3>
             <p className="guest-desc">
-              Bạn cần đăng nhập tài khoản TrollArena để xem lịch sử nạp tiền và trạng thái giao dịch.
+              You need to sign in to your TrollArena account to view your top-up and shop purchase history.
             </p>
             <Link
               to="/login"
               state={{ from: '/payment/history' }}
               className="btn-guest-login"
             >
-              🔑 Đăng Nhập Ngay
+              🔑 Sign In Now
             </Link>
           </div>
         ) : (
           <>
-            {/* Stats Overview */}
-            <div className="history-stats-grid">
-              <div className="stat-box">
-                <div className="stat-box-icon">📦</div>
-                <div className="stat-box-info">
-                  <div className="stat-box-label">Tổng Số Đơn</div>
-                  <div className="stat-box-val">{total} giao dịch</div>
-                </div>
-              </div>
-
-              <div className="stat-box">
-                <div className="stat-box-icon">💵</div>
-                <div className="stat-box-info">
-                  <div className="stat-box-label">Tổng Tiền Đã Nạp</div>
-                  <div className="stat-box-val val-green">{formatVND(totalCompletedAmount)}</div>
-                </div>
-              </div>
-
-              <div className="stat-box">
-                <div className="stat-box-icon">💎</div>
-                <div className="stat-box-info">
-                  <div className="stat-box-label">Gems Đã Nhận</div>
-                  <div className="stat-box-val val-cyan">+{totalCompletedGems.toLocaleString()} Gems</div>
-                </div>
-              </div>
-            </div>
-
-            {/* Filter Bar */}
-            <div className="history-filter-bar">
-              <div className="filter-buttons">
-                <button
-                  className={`filter-btn ${statusFilter === 'all' ? 'active' : ''}`}
-                  onClick={() => setStatusFilter('all')}
-                >
-                  Tất Cả ({history.length})
-                </button>
-                <button
-                  className={`filter-btn ${statusFilter === 'completed' ? 'active' : ''}`}
-                  onClick={() => setStatusFilter('completed')}
-                >
-                  ✓ Thành Công ({history.filter((i) => i.status?.toLowerCase() === 'completed').length})
-                </button>
-                <button
-                  className={`filter-btn ${statusFilter === 'cancelled' ? 'active' : ''}`}
-                  onClick={() => setStatusFilter('cancelled')}
-                >
-                  ✕ Đã Hủy ({history.filter((i) => i.status?.toLowerCase() === 'cancelled').length})
-                </button>
-                <button
-                  className={`filter-btn ${statusFilter === 'pending' ? 'active' : ''}`}
-                  onClick={() => setStatusFilter('pending')}
-                >
-                  ⏳ Đang Chờ ({history.filter((i) => i.status?.toLowerCase() === 'pending').length})
-                </button>
-              </div>
-
+            <div className="history-main-tabs" role="tablist">
               <button
-                className="btn-refresh"
-                onClick={() => loadHistory(page)}
-                disabled={loading}
-                title="Làm mới dữ liệu"
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'topup'}
+                className={`history-main-tab ${activeTab === 'topup' ? 'active' : ''}`}
+                onClick={() => setActiveTab('topup')}
               >
-                🔄 Làm mới
+                <span>💎</span>
+                <span>Gem Top-Ups</span>
+                <span className="main-tab-badge">{total}</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'shop'}
+                className={`history-main-tab ${activeTab === 'shop' ? 'active' : ''}`}
+                onClick={() => setActiveTab('shop')}
+              >
+                <span>🛍️</span>
+                <span>Shop Purchases</span>
+                <span className="main-tab-badge">{purchaseTotal}</span>
               </button>
             </div>
 
-            {cancelSuccessMsg && (
-              <div className="history-success-alert" role="alert">
-                <span>✓</span>
-                <span>{cancelSuccessMsg}</span>
-              </div>
-            )}
+            {activeTab === 'topup' ? (
+              <>
+                <div className="history-stats-grid">
+                  <div className="stat-box">
+                    <div className="stat-box-icon">📦</div>
+                    <div className="stat-box-info">
+                      <div className="stat-box-label">Total Top-Up Orders</div>
+                      <div className="stat-box-val">{total} orders</div>
+                    </div>
+                  </div>
 
-            {error && (
-              <div className="history-error-alert" role="alert">
-                <span>⚠️</span>
-                <span>{error}</span>
-              </div>
-            )}
+                  <div className="stat-box">
+                    <div className="stat-box-icon">💵</div>
+                    <div className="stat-box-info">
+                      <div className="stat-box-label">Total Amount Spent</div>
+                      <div className="stat-box-val val-green">{formatVND(totalCompletedAmount)}</div>
+                    </div>
+                  </div>
 
-            {/* Table / List View */}
-            <div className="history-table-card">
-              {loading ? (
-                <div className="history-loading">
-                  <div className="loading-spinner" />
-                  <span>Đang tải lịch sử giao dịch...</span>
+                  <div className="stat-box">
+                    <div className="stat-box-icon">💎</div>
+                    <div className="stat-box-info">
+                      <div className="stat-box-label">Gems Received</div>
+                      <div className="stat-box-val val-cyan">+{totalCompletedGems.toLocaleString()} Gems</div>
+                    </div>
+                  </div>
                 </div>
-              ) : filteredHistory.length === 0 ? (
-                <div className="history-empty">
-                  <div className="empty-icon">📭</div>
-                  <h3 className="empty-title">Không Tìm Thấy Giao Dịch</h3>
-                  <p className="empty-desc">
-                    {statusFilter === 'all'
-                      ? 'Bạn chưa có giao dịch nạp tiền nào. Hãy nạp Gems ngay để trang bị skin độc quyền!'
-                      : `Không có giao dịch nào ở trạng thái "${statusFilter}".`}
-                  </p>
-                  <Link to="/topup" className="btn-empty-topup">
-                    💎 Nạp Gems Ngay
-                  </Link>
+
+                <div className="history-filter-bar">
+                  <div className="filter-buttons">
+                    <button
+                      className={`filter-btn ${statusFilter === 'all' ? 'active' : ''}`}
+                      onClick={() => setStatusFilter('all')}
+                    >
+                      All ({history.length})
+                    </button>
+                    <button
+                      className={`filter-btn ${statusFilter === 'completed' ? 'active' : ''}`}
+                      onClick={() => setStatusFilter('completed')}
+                    >
+                      ✓ Success ({history.filter((i) => i.status?.toLowerCase() === 'completed').length})
+                    </button>
+                    <button
+                      className={`filter-btn ${statusFilter === 'cancelled' ? 'active' : ''}`}
+                      onClick={() => setStatusFilter('cancelled')}
+                    >
+                      ✕ Cancelled ({history.filter((i) => i.status?.toLowerCase() === 'cancelled').length})
+                    </button>
+                    <button
+                      className={`filter-btn ${statusFilter === 'pending' ? 'active' : ''}`}
+                      onClick={() => setStatusFilter('pending')}
+                    >
+                      ⏳ Pending ({history.filter((i) => i.status?.toLowerCase() === 'pending').length})
+                    </button>
+                  </div>
+
+                  <button
+                    className="btn-refresh"
+                    onClick={() => loadHistory(page)}
+                    disabled={loading}
+                    title="Refresh data"
+                  >
+                    🔄 Refresh
+                  </button>
                 </div>
-              ) : (
-                <div className="table-responsive">
-                  <table className="history-table">
-                    <thead>
-                      <tr>
-                        <th>MÃ ĐƠN HÀNG</th>
-                        <th>GÓI NHẬN</th>
-                        <th>SỐ TIỀN</th>
-                        <th>TRẠNG THÁI</th>
-                        <th>THỜI GIAN</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredHistory.map((item) => {
-                        const isCompleted = item.status?.toLowerCase() === 'completed'
-                        const isCancelled = item.status?.toLowerCase() === 'cancelled'
-                        const isPending = item.status?.toLowerCase() === 'pending'
-                        const isCancellingThis = cancellingCode === (item.orderCode || item.transactionId)
 
-                        return (
-                          <tr key={item.transactionId || item.orderCode}>
-                            {/* Order Code */}
-                            <td>
-                              <div className="order-code-cell">
-                                <strong className="order-code-val">#{item.orderCode}</strong>
-                                <button
-                                  className={`copy-code-btn ${copiedId === item.orderCode ? 'copied' : ''}`}
-                                  onClick={() => copyToClipboard(item.orderCode, item.orderCode)}
-                                  title="Sao chép mã đơn"
-                                >
-                                  {copiedId === item.orderCode ? '✓' : '📋'}
-                                </button>
-                              </div>
-                            </td>
+                {cancelSuccessMsg && (
+                  <div className="history-success-alert" role="alert">
+                    <span>✓</span>
+                    <span>{cancelSuccessMsg}</span>
+                  </div>
+                )}
 
-                            {/* Gem Amount */}
-                            <td>
-                              <div className="gem-cell">
-                                <span className="gem-icon">💎</span>
-                                <strong className="gem-val">+{item.gemAmount} Gems</strong>
-                              </div>
-                            </td>
+                {error && (
+                  <div className="history-error-alert" role="alert">
+                    <span>⚠️</span>
+                    <span>{error}</span>
+                  </div>
+                )}
 
-                            {/* Amount VND */}
-                            <td>
-                              <span className="amount-cell">{formatVND(item.amount)}</span>
-                            </td>
-
-                            {/* Status */}
-                            <td>
-                              {isCompleted && (
-                                <span className="status-badge status-completed">
-                                  <span className="dot" /> Thành công
-                                </span>
-                              )}
-                              {isCancelled && (
-                                <span className="status-badge status-cancelled">
-                                  <span className="dot" /> Đã hủy
-                                </span>
-                              )}
-                              {isPending && (
-                                <div className="status-pending-cell">
-                                  <span className="status-badge status-pending">
-                                    <span className="dot" /> Đang chờ
-                                  </span>
-                                  <button
-                                    className="btn-cancel-pending"
-                                    onClick={() => handleCancelOrder(item.orderCode || item.transactionId)}
-                                    disabled={isCancellingThis}
-                                    title="Hủy đơn giao dịch này"
-                                  >
-                                    {isCancellingThis ? 'Đang hủy...' : '✕ Hủy đơn'}
-                                  </button>
-                                </div>
-                              )}
-                              {!isCompleted && !isCancelled && !isPending && (
-                                <span className="status-badge status-other">
-                                  {item.status}
-                                </span>
-                              )}
-                            </td>
-
-                            {/* Date */}
-                            <td>
-                              <span className="date-cell">{formatDate(item.createdAt)}</span>
-                            </td>
+                <div className="history-table-card">
+                  {loading ? (
+                    <div className="history-loading">
+                      <div className="loading-spinner" />
+                      <span>Loading transaction history...</span>
+                    </div>
+                  ) : filteredHistory.length === 0 ? (
+                    <div className="history-empty">
+                      <div className="empty-icon">📭</div>
+                      <h3 className="empty-title">No Transactions Found</h3>
+                      <p className="empty-desc">
+                        {statusFilter === 'all'
+                          ? 'You have not made any top-up transactions yet. Top up now to unlock exclusive skins!'
+                          : `No transactions found with status "${statusFilter}".`}
+                      </p>
+                      <Link to="/topup" className="btn-empty-topup">
+                        💎 Top-Up Gems Now
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="table-responsive">
+                      <table className="history-table">
+                        <thead>
+                          <tr>
+                            <th>ORDER ID</th>
+                            <th>PACKAGE</th>
+                            <th>AMOUNT</th>
+                            <th>STATUS</th>
+                            <th>TIMESTAMP</th>
                           </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+                        </thead>
+                        <tbody>
+                          {filteredHistory.map((item) => {
+                            const isCompleted = item.status?.toLowerCase() === 'completed'
+                            const isCancelled = item.status?.toLowerCase() === 'cancelled'
+                            const isPending = item.status?.toLowerCase() === 'pending'
+                            const isCancellingThis = cancellingCode === (item.orderCode || item.transactionId)
 
-              {/* Pagination */}
-              {totalPages > 1 && (
-                <div className="history-pagination">
+                            return (
+                              <tr key={item.transactionId || item.orderCode}>
+                                <td>
+                                  <div className="order-code-cell">
+                                    <strong className="order-code-val">#{item.orderCode}</strong>
+                                    <button
+                                      className={`copy-code-btn ${copiedId === item.orderCode ? 'copied' : ''}`}
+                                      onClick={() => copyToClipboard(item.orderCode, item.orderCode)}
+                                      title="Copy order ID"
+                                    >
+                                      {copiedId === item.orderCode ? '✓' : '📋'}
+                                    </button>
+                                  </div>
+                                </td>
+
+                                <td>
+                                  <div className="gem-cell">
+                                    <span className="gem-icon">💎</span>
+                                    <strong className="gem-val">+{item.gemAmount} Gems</strong>
+                                  </div>
+                                </td>
+
+                                <td>
+                                  <span className="amount-cell">{formatVND(item.amount)}</span>
+                                </td>
+
+                                <td>
+                                  {isCompleted && (
+                                    <span className="status-badge status-completed">
+                                      <span className="dot" /> Success
+                                    </span>
+                                  )}
+                                  {isCancelled && (
+                                    <span className="status-badge status-cancelled">
+                                      <span className="dot" /> Cancelled
+                                    </span>
+                                  )}
+                                  {isPending && (
+                                    <div className="status-pending-cell">
+                                      <span className="status-badge status-pending">
+                                        <span className="dot" /> Pending
+                                      </span>
+                                      <button
+                                        className="btn-cancel-pending"
+                                        onClick={() => handleCancelOrder(item.orderCode || item.transactionId)}
+                                        disabled={isCancellingThis}
+                                        title="Cancel this order"
+                                      >
+                                        {isCancellingThis ? 'Cancelling...' : '✕ Cancel order'}
+                                      </button>
+                                    </div>
+                                  )}
+                                  {!isCompleted && !isCancelled && !isPending && (
+                                    <span className="status-badge status-other">
+                                      {item.status}
+                                    </span>
+                                  )}
+                                </td>
+
+                                <td>
+                                  <span className="date-cell">{formatDate(item.createdAt)}</span>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {totalPages > 1 && (
+                    <div className="history-pagination">
+                      <button
+                        className="page-btn"
+                        onClick={() => loadHistory(page - 1)}
+                        disabled={page <= 1 || loading}
+                      >
+                        ← Previous
+                      </button>
+                      <span className="page-indicator">
+                        Page <strong>{page}</strong> of {totalPages}
+                      </span>
+                      <button
+                        className="page-btn"
+                        onClick={() => loadHistory(page + 1)}
+                        disabled={page >= totalPages || loading}
+                      >
+                        Next →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="history-stats-grid">
+                  <div className="stat-box">
+                    <div className="stat-box-icon">🛍️</div>
+                    <div className="stat-box-info">
+                      <div className="stat-box-label">Total Purchases</div>
+                      <div className="stat-box-val">{purchaseTotal} orders</div>
+                    </div>
+                  </div>
+
+                  <div className="stat-box">
+                    <div className="stat-box-icon">🪙</div>
+                    <div className="stat-box-info">
+                      <div className="stat-box-label">Coins Spent</div>
+                      <div className="stat-box-val val-gold">{totalCoinsSpent.toLocaleString()} Coins</div>
+                    </div>
+                  </div>
+
+                  <div className="stat-box">
+                    <div className="stat-box-icon">💎</div>
+                    <div className="stat-box-info">
+                      <div className="stat-box-label">Gems Spent</div>
+                      <div className="stat-box-val val-cyan">{totalGemsSpent.toLocaleString()} Gems</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="history-filter-bar">
+                  <div className="filter-buttons">
+                    <button
+                      className={`filter-btn ${currencyFilter === 'all' ? 'active' : ''}`}
+                      onClick={() => setCurrencyFilter('all')}
+                    >
+                      All ({purchases.length})
+                    </button>
+                    <button
+                      className={`filter-btn ${currencyFilter === 'coins' ? 'active' : ''}`}
+                      onClick={() => setCurrencyFilter('coins')}
+                    >
+                      🪙 Coins ({purchases.filter((p) => (p.currency_used || 'coins').toLowerCase() === 'coins').length})
+                    </button>
+                    <button
+                      className={`filter-btn ${currencyFilter === 'gems' ? 'active' : ''}`}
+                      onClick={() => setCurrencyFilter('gems')}
+                    >
+                      💎 Gems ({purchases.filter((p) => (p.currency_used || '').toLowerCase() === 'gems').length})
+                    </button>
+                  </div>
+
                   <button
-                    className="page-btn"
-                    onClick={() => loadHistory(page - 1)}
-                    disabled={page <= 1 || loading}
+                    className="btn-refresh"
+                    onClick={() => loadShopPurchases(purchasePage)}
+                    disabled={purchaseLoading}
+                    title="Refresh purchases"
                   >
-                    ← Trang trước
-                  </button>
-                  <span className="page-indicator">
-                    Trang <strong>{page}</strong> / {totalPages}
-                  </span>
-                  <button
-                    className="page-btn"
-                    onClick={() => loadHistory(page + 1)}
-                    disabled={page >= totalPages || loading}
-                  >
-                    Trang sau →
+                    🔄 Refresh
                   </button>
                 </div>
-              )}
-            </div>
+
+                {purchaseError && (
+                  <div className="history-error-alert" role="alert">
+                    <span>⚠️</span>
+                    <span>{purchaseError}</span>
+                  </div>
+                )}
+
+                <div className="history-table-card">
+                  {purchaseLoading ? (
+                    <div className="history-loading">
+                      <div className="loading-spinner" />
+                      <span>Loading shop purchase history...</span>
+                    </div>
+                  ) : filteredPurchases.length === 0 ? (
+                    <div className="history-empty">
+                      <div className="empty-icon">🛍️</div>
+                      <h3 className="empty-title">No Shop Purchases Found</h3>
+                      <p className="empty-desc">
+                        {currencyFilter === 'all'
+                          ? 'You have not purchased any cosmetic items in the in-game Shop yet.'
+                          : `No shop purchases found paid with ${currencyFilter}.`}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="table-responsive">
+                      <table className="history-table">
+                        <thead>
+                          <tr>
+                            <th>ORDER ID</th>
+                            <th>ITEM PURCHASED</th>
+                            <th>PRICE PAID</th>
+                            <th>CURRENCY</th>
+                            <th>PURCHASED AT</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredPurchases.map((purchase) => {
+                            const isGems = (purchase.currency_used || '').toLowerCase() === 'gems'
+                            const shortId = purchase.id ? purchase.id.slice(0, 8).toUpperCase() : '—'
+                            const lineItems = purchase.purchase_items || []
+
+                            return (
+                              <tr key={purchase.id}>
+                                <td>
+                                  <div className="order-code-cell">
+                                    <strong className="order-code-val">#{shortId}</strong>
+                                    <button
+                                      className={`copy-code-btn ${copiedId === purchase.id ? 'copied' : ''}`}
+                                      onClick={() => copyToClipboard(purchase.id, purchase.id)}
+                                      title="Copy full order ID"
+                                    >
+                                      {copiedId === purchase.id ? '✓' : '📋'}
+                                    </button>
+                                  </div>
+                                </td>
+
+                                <td>
+                                  <div className="purchase-items-cell">
+                                    {lineItems.length > 0 ? (
+                                      lineItems.map((pi) => (
+                                        <div key={pi.id} className="purchase-item-line">
+                                          <strong className="purchase-item-title">
+                                            {formatItemDisplayName(pi.items?.name)}
+                                          </strong>
+                                          {pi.items?.categories?.name && (
+                                            <span className="purchase-item-cat">
+                                              {pi.items.categories.name}
+                                            </span>
+                                          )}
+                                        </div>
+                                      ))
+                                    ) : (
+                                      <span className="purchase-item-title">Shop Item</span>
+                                    )}
+                                  </div>
+                                </td>
+
+                                <td>
+                                  <span className={isGems ? 'gem-val' : 'amount-cell'}>
+                                    {isGems ? '💎 ' : '🪙 '}
+                                    -{Number(purchase.total_price || 0).toLocaleString()} {isGems ? 'Gems' : 'Coins'}
+                                  </span>
+                                </td>
+
+                                <td>
+                                  <span className={`currency-pill ${isGems ? 'currency-gems' : 'currency-coins'}`}>
+                                    {isGems ? '💎 Gems' : '🪙 Coins'}
+                                  </span>
+                                </td>
+
+                                <td>
+                                  <span className="date-cell">{formatDate(purchase.purchased_at)}</span>
+                                </td>
+                              </tr>
+                            )
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {purchaseTotalPages > 1 && (
+                    <div className="history-pagination">
+                      <button
+                        className="page-btn"
+                        onClick={() => loadShopPurchases(purchasePage - 1)}
+                        disabled={purchasePage <= 1 || purchaseLoading}
+                      >
+                        ← Previous
+                      </button>
+                      <span className="page-indicator">
+                        Page <strong>{purchasePage}</strong> of {purchaseTotalPages}
+                      </span>
+                      <button
+                        className="page-btn"
+                        onClick={() => loadShopPurchases(purchasePage + 1)}
+                        disabled={purchasePage >= purchaseTotalPages || purchaseLoading}
+                      >
+                        Next →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

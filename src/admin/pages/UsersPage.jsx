@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import {
   MagnifyingGlass,
   Prohibit, CheckCircle, Eye,
@@ -10,7 +11,6 @@ import './UsersPage.css'
 
 const PAGE_SIZE = 10
 
-/** Normalize user object — hỗ trợ cả snake_case và camelCase từ API */
 function normalizeUser(u) {
   return {
     ...u,
@@ -38,12 +38,12 @@ function StatusBadge({ status }) {
   return isActive ? (
     <span className="badge badge-success">
       <span className="badge-dot" />
-      Hoạt động
+      Active
     </span>
   ) : (
     <span className="badge badge-error">
       <span className="badge-dot" style={{ background: 'var(--error)' }} />
-      Vô hiệu
+      Disabled
     </span>
   )
 }
@@ -62,7 +62,6 @@ export default function UsersPage() {
   const [selectedUser, setSelectedUser] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
 
-  // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(search)
@@ -71,7 +70,6 @@ export default function UsersPage() {
     return () => clearTimeout(timer)
   }, [search])
 
-  // Fetch users from API
   const fetchUsers = useCallback(async () => {
     setLoading(true)
     setErrorMsg(null)
@@ -88,14 +86,14 @@ export default function UsersPage() {
         setTotal(res.total || res.data.length)
         setTotalPages(res.totalPages || Math.ceil((res.total || res.data.length) / PAGE_SIZE))
       } else {
-        throw new Error('Định dạng dữ liệu không hợp lệ')
+        throw new Error('Invalid data format')
       }
     } catch (err) {
-      console.error('Lỗi khi tải danh sách người dùng:', err.message)
+      console.error('Error loading users:', err.message)
       setUsers([])
       setTotal(0)
       setTotalPages(1)
-      setErrorMsg(err.response?.data?.message || err.message || 'Không thể kết nối tới máy chủ.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load users. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -105,7 +103,6 @@ export default function UsersPage() {
     fetchUsers()
   }, [fetchUsers])
 
-  // Xem chi tiết người dùng
   async function handleViewDetail(user) {
     setSelectedUser(user)
     setDetailLoading(true)
@@ -115,13 +112,12 @@ export default function UsersPage() {
         setSelectedUser((prev) => ({ ...prev, ...normalizeUser(detail) }))
       }
     } catch (err) {
-      console.warn('Không thể lấy chi tiết user từ API:', err)
+      console.warn('Failed to fetch user details from API:', err)
     } finally {
       setDetailLoading(false)
     }
   }
 
-  // Thay đổi trạng thái người chơi
   async function handleToggleStatus(user) {
     const newStatus = user.status?.toLowerCase() === 'active' ? 'InActive' : 'Active'
     try {
@@ -133,11 +129,11 @@ export default function UsersPage() {
       }
       toast.success(
         newStatus === 'Active'
-          ? `Đã kích hoạt tài khoản @${user.username}`
-          : `Đã vô hiệu hóa tài khoản @${user.username}`
+          ? `Activated account @${user.username}`
+          : `Disabled account @${user.username}`
       )
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Không thể cập nhật trạng thái')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to update user status.'))
     }
   }
 
@@ -145,12 +141,12 @@ export default function UsersPage() {
     <>
       <div className="page-header">
         <div className="page-title-group">
-          <h1 className="page-title">Quản lý người dùng</h1>
-          <p className="page-subtitle">Quản lý tài khoản, ví tiền và trạng thái người chơi trong game.</p>
+          <h1 className="page-title">User Management</h1>
+          <p className="page-subtitle">Manage player accounts, wallets, and in-game statuses.</p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-secondary" onClick={fetchUsers} disabled={loading} title="Làm mới">
-            <ArrowClockwise size={16} className={loading ? 'spin' : ''} /> Làm mới
+          <button className="btn btn-secondary" onClick={fetchUsers} disabled={loading} title="Refresh">
+            <ArrowClockwise size={16} className={loading ? 'spin' : ''} /> Refresh
           </button>
         </div>
       </div>
@@ -163,19 +159,18 @@ export default function UsersPage() {
       )}
 
       <div className="table-container">
-        {/* Toolbar */}
         <div className="table-toolbar">
           <div className="table-toolbar-left">
-            <span className="table-title">Danh sách người dùng</span>
+            <span className="table-title">User List</span>
             <span className="table-count">{total}</span>
             <div className="search-box">
               <MagnifyingGlass className="search-box-icon" size={14} />
               <input
                 type="search"
-                placeholder="Tìm username, tên hiển thị..."
+                placeholder="Search username, display name..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                aria-label="Tìm kiếm người dùng"
+                aria-label="Search users"
               />
             </div>
           </div>
@@ -183,9 +178,9 @@ export default function UsersPage() {
           <div className="table-toolbar-right">
             <div className="tabs">
               {[
-                { id: 'all', label: 'Tất cả' },
-                { id: 'Active', label: 'Hoạt động' },
-                { id: 'InActive', label: 'Vô hiệu' },
+                { id: 'all', label: 'All' },
+                { id: 'Active', label: 'Active' },
+                { id: 'InActive', label: 'Disabled' },
               ].map((tab) => (
                 <button
                   key={tab.id}
@@ -199,20 +194,19 @@ export default function UsersPage() {
           </div>
         </div>
 
-        {/* Table */}
         <div className="table-scroll table-fixed" style={{ minHeight: 565 }}>
           <table className="admin-table users-table">
             <thead>
               <tr>
                 <th style={{ width: 140 }}>Username</th>
-                <th style={{ minWidth: 150 }}>Tên hiển thị</th>
+                <th style={{ minWidth: 150 }}>Display Name</th>
                 <th style={{ minWidth: 180 }}>Email</th>
-                <th style={{ width: 85 }}>Vai trò</th>
-                <th style={{ width: 105 }}>Ví Coins</th>
-                <th style={{ width: 105 }}>Ví Gems</th>
-                <th style={{ width: 100 }}>Trạng thái</th>
-                <th style={{ width: 100 }}>Ngày tạo</th>
-                <th style={{ width: 80 }}>Thao tác</th>
+                <th style={{ width: 85 }}>Role</th>
+                <th style={{ width: 105 }}>Coins Balance</th>
+                <th style={{ width: 105 }}>Gems Balance</th>
+                <th style={{ width: 100 }}>Status</th>
+                <th style={{ width: 100 }}>Created At</th>
+                <th style={{ width: 80 }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -220,25 +214,23 @@ export default function UsersPage() {
                 <tr>
                   <td colSpan={9} className="table-state-cell" style={{ height: 520 }}>
                     <ArrowClockwise size={20} className="spin" style={{ marginRight: 8, verticalAlign: 'middle' }} />
-                    Đang tải dữ liệu từ máy chủ...
+                    Loading data from server...
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="table-state-cell table-empty" style={{ height: 520 }}>
-                    Không tìm thấy người dùng nào
+                    No users found
                   </td>
                 </tr>
               ) : (
                 <>
                   {users.map((user) => (
                     <tr key={user.id} className="user-row">
-                      {/* Username */}
                       <td>
                         <span className="user-username">{user.username}</span>
                       </td>
 
-                      {/* Tên hiển thị + avatar */}
                       <td>
                         <div className="user-display-cell">
                           <div
@@ -249,67 +241,60 @@ export default function UsersPage() {
                             {(user.display_name || user.username || 'U')[0].toUpperCase()}
                           </div>
                           <span className="user-display-name">
-                            {user.display_name || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Chưa đặt tên</span>}
+                            {user.display_name || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>No display name</span>}
                           </span>
                         </div>
                       </td>
 
-                      {/* Email */}
                       <td>
                         <span className="user-email" title={user.email || ''}>
-                          {user.email || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Chưa cập nhật</span>}
+                          {user.email || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Not updated</span>}
                         </span>
                       </td>
 
-                      {/* Vai trò */}
                       <td>
                         <span className={`badge ${user.role === 'admin' ? 'badge-purple' : 'badge-info'}`}>
                           {user.role || 'user'}
                         </span>
                       </td>
 
-                      {/* Coins */}
                       <td>
                         <span className="wallet-coins">
                           🪙 {Number(user.coins || 0).toLocaleString()}
                         </span>
                       </td>
 
-                      {/* Gems */}
                       <td>
                         <span className="wallet-gems">
                           💎 {Number(user.gems || 0).toLocaleString()}
                         </span>
                       </td>
 
-                      {/* Trạng thái */}
                       <td>
                         <StatusBadge status={user.status} />
                       </td>
 
-                      {/* Ngày tạo */}
                       <td className="user-date">
                         {user.created_at
-                          ? new Date(user.created_at).toLocaleDateString('vi-VN')
+                          ? new Date(user.created_at).toLocaleDateString('en-US')
                           : '—'}
                       </td>
 
-                      {/* Thao tác */}
                       <td>
                         <div className="row-actions">
                           <button
                             className="btn btn-ghost btn-icon btn-sm"
-                            title="Xem chi tiết"
+                            title="View details"
                             onClick={() => handleViewDetail(user)}
-                            aria-label={`Xem chi tiết ${user.username}`}
+                            aria-label={`View details of ${user.username}`}
                           >
                             <Eye size={15} />
                           </button>
                           <button
                             className="btn btn-ghost btn-icon btn-sm"
-                            title={user.status?.toLowerCase() === 'active' ? 'Khóa tài khoản' : 'Mở khóa'}
+                            title={user.status?.toLowerCase() === 'active' ? 'Lock account' : 'Unlock account'}
                             onClick={() => handleToggleStatus(user)}
-                            aria-label={`Đổi trạng thái ${user.username}`}
+                            aria-label={`Toggle status of ${user.username}`}
                           >
                             {user.status?.toLowerCase() === 'active' ? (
                               <Prohibit size={15} style={{ color: 'var(--error)' }} />
@@ -334,17 +319,16 @@ export default function UsersPage() {
           </table>
         </div>
 
-        {/* Pagination */}
         <div className="pagination">
           <span className="pagination-info">
-            Trang {page} / {totalPages} ({total} kết quả)
+            Page {page} of {totalPages} ({total} results)
           </span>
           <div className="pagination-controls">
             <button
               className="page-btn"
               disabled={page <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              aria-label="Trang trước"
+              aria-label="Previous page"
             >
               ‹
             </button>
@@ -363,7 +347,7 @@ export default function UsersPage() {
               className="page-btn"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              aria-label="Trang sau"
+              aria-label="Next page"
             >
               ›
             </button>
@@ -371,17 +355,15 @@ export default function UsersPage() {
         </div>
       </div>
 
-      {/* User Detail Modal */}
       {selectedUser && (
         <div className="modal-overlay" onClick={() => setSelectedUser(null)}>
           <div className="modal user-detail-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="modal-header">
-              <h2 className="modal-title">Chi tiết người dùng</h2>
-              <button className="modal-close" onClick={() => setSelectedUser(null)} aria-label="Đóng">✕</button>
+              <h2 className="modal-title">User Details</h2>
+              <button className="modal-close" onClick={() => setSelectedUser(null)} aria-label="Close">✕</button>
             </div>
 
             <div className="modal-body">
-              {/* Avatar + tên */}
               <div className="user-detail-hero">
                 <div
                   className="user-detail-big-avatar"
@@ -396,26 +378,25 @@ export default function UsersPage() {
                   <div className="user-detail-hero-username">@{selectedUser.username}</div>
                   {detailLoading && (
                     <div className="user-detail-loading">
-                      <ArrowClockwise size={13} className="spin" /> Đang tải...
+                      <ArrowClockwise size={13} className="spin" /> Loading...
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Info rows */}
               <div className="user-detail-rows">
                 <div className="detail-row">
-                  <span className="detail-key">ID người dùng</span>
+                  <span className="detail-key">User ID</span>
                   <span className="detail-value detail-mono">{selectedUser.id}</span>
                 </div>
                 <div className="detail-row">
                   <span className="detail-key">Email</span>
                   <span className="detail-value">
-                    {selectedUser.email || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Chưa cập nhật</span>}
+                    {selectedUser.email || <span style={{ color: 'var(--text-dim)', fontStyle: 'italic' }}>Not updated</span>}
                   </span>
                 </div>
                 <div className="detail-row">
-                  <span className="detail-key">Vai trò</span>
+                  <span className="detail-key">Role</span>
                   <span className="detail-value">
                     <span className={`badge ${selectedUser.role === 'admin' ? 'badge-purple' : 'badge-info'}`}>
                       {selectedUser.role || 'user'}
@@ -423,39 +404,39 @@ export default function UsersPage() {
                   </span>
                 </div>
                 <div className="detail-row">
-                  <span className="detail-key">Trạng thái</span>
+                  <span className="detail-key">Status</span>
                   <span className="detail-value">
                     <StatusBadge status={selectedUser.status} />
                   </span>
                 </div>
                 <div className="detail-row">
-                  <span className="detail-key">Ví Coins</span>
+                  <span className="detail-key">Coins Balance</span>
                   <span className="detail-value detail-coins">
                     🪙 {Number(selectedUser.coins || 0).toLocaleString()} Coins
                   </span>
                 </div>
                 <div className="detail-row">
-                  <span className="detail-key">Ví Gems</span>
+                  <span className="detail-key">Gems Balance</span>
                   <span className="detail-value detail-gems">
                     💎 {Number(selectedUser.gems || 0).toLocaleString()} Gems
                   </span>
                 </div>
                 <div className="detail-row">
-                  <span className="detail-key">Ngày tạo</span>
+                  <span className="detail-key">Created At</span>
                   <span className="detail-value">
                     {selectedUser.created_at
-                      ? new Date(selectedUser.created_at).toLocaleString('vi-VN')
+                      ? new Date(selectedUser.created_at).toLocaleString('en-US')
                       : '—'}
                   </span>
                 </div>
                 {selectedUser.stats && (
                   <>
                     <div className="detail-row">
-                      <span className="detail-key">Tổng trận tham gia</span>
-                      <span className="detail-value">{selectedUser.stats.totalMatches ?? 0} trận</span>
+                      <span className="detail-key">Total Matches Played</span>
+                      <span className="detail-value">{selectedUser.stats.totalMatches ?? 0} matches</span>
                     </div>
                     <div className="detail-row">
-                      <span className="detail-key">Vật phẩm trong kho</span>
+                      <span className="detail-key">Inventory Items</span>
                       <span className="detail-value">{selectedUser.stats.inventoryItemCount ?? 0} items</span>
                     </div>
                   </>
@@ -468,10 +449,10 @@ export default function UsersPage() {
                 className={`btn ${selectedUser.status?.toLowerCase() === 'active' ? 'btn-danger' : 'btn-success'}`}
                 onClick={() => handleToggleStatus(selectedUser)}
               >
-                {selectedUser.status?.toLowerCase() === 'active' ? '🔒 Vô hiệu hóa tài khoản' : '✅ Kích hoạt tài khoản'}
+                {selectedUser.status?.toLowerCase() === 'active' ? '🔒 Disable Account' : '✅ Activate Account'}
               </button>
               <button className="btn btn-ghost" onClick={() => setSelectedUser(null)}>
-                Đóng
+                Close
               </button>
             </div>
           </div>

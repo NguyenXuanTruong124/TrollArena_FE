@@ -14,7 +14,6 @@ import {
 } from '@/services'
 import './DashboardPage.css'
 
-/* ── Sub-components ─────────────────────────────────────────── */
 function StatCard({ label, value, subtitle, icon: Icon, color, trend }) {
   return (
     <div className="stat-card">
@@ -40,18 +39,18 @@ function StatCard({ label, value, subtitle, icon: Icon, color, trend }) {
 function StatusBadge({ status }) {
   const s = status?.toLowerCase()
   const map = {
-    active:      { cls: 'badge-success', dot: 'var(--success)', label: 'Hoạt động' },
-    inactive:    { cls: 'badge-muted',   dot: 'var(--text-dim)',label: 'Vô hiệu' },
-    banned:      { cls: 'badge-error',   dot: 'var(--error)',   label: 'Bị cấm' },
-    completed:   { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
-    paid:        { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
-    success:     { cls: 'badge-success', dot: 'var(--success)', label: 'Thành công' },
-    pending:     { cls: 'badge-warning', dot: 'var(--warning)', label: 'Chờ xử lý' },
-    failed:      { cls: 'badge-error',   dot: 'var(--error)',   label: 'Thất bại' },
-    cancelled:   { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Đã hủy' },
-    canceled:    { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Đã hủy' },
+    active:      { cls: 'badge-success', dot: 'var(--success)', label: 'Active' },
+    inactive:    { cls: 'badge-muted',   dot: 'var(--text-dim)',label: 'Disabled' },
+    banned:      { cls: 'badge-error',   dot: 'var(--error)',   label: 'Banned' },
+    completed:   { cls: 'badge-success', dot: 'var(--success)', label: 'Success' },
+    paid:        { cls: 'badge-success', dot: 'var(--success)', label: 'Success' },
+    success:     { cls: 'badge-success', dot: 'var(--success)', label: 'Success' },
+    pending:     { cls: 'badge-warning', dot: 'var(--warning)', label: 'Pending' },
+    failed:      { cls: 'badge-error',   dot: 'var(--error)',   label: 'Failed' },
+    cancelled:   { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Cancelled' },
+    canceled:    { cls: 'badge-muted',   dot: 'var(--text-dim)', label: 'Cancelled' },
   }
-  const cfg = map[s] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status || 'Khác' }
+  const cfg = map[s] || { cls: 'badge-muted', dot: 'var(--text-dim)', label: status || 'Other' }
   return (
     <span className={`badge ${cfg.cls}`}>
       <span className="badge-dot" style={{ background: cfg.dot }} aria-hidden="true" />
@@ -79,18 +78,14 @@ const fmtShortNumber = (val) => {
   return String(val)
 }
 
-/* ── Page Component ─────────────────────────────────────────── */
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState(null)
 
-  // Bộ lọc biểu đồ: 'day' (14 ngày), 'month' (12 tháng), 'year' (các năm)
   const [timeframe, setTimeframe] = useState('month')
-  // Chỉ số đo: 'revenue' (Doanh thu) hoặc 'logins' (Đăng nhập)
   const [metricType, setMetricType] = useState('revenue')
   const [hoveredIndex, setHoveredIndex] = useState(null)
 
-  // Metrics
   const [stats, setStats] = useState({
     totalUsers: 0,
     totalItems: 0,
@@ -98,7 +93,6 @@ export default function DashboardPage() {
     totalMatches: 0,
   })
 
-  // Analytics Overview (Doanh thu & DAU)
   const [analytics, setAnalytics] = useState({
     revenue: {
       today: 0,
@@ -121,7 +115,6 @@ export default function DashboardPage() {
     yearlyStats: [],
   })
 
-  // Recent lists
   const [recentUsers, setRecentUsers] = useState([])
   const [recentPayments, setRecentPayments] = useState([])
 
@@ -138,12 +131,10 @@ export default function DashboardPage() {
         matchService.getMatches({ page: 1, limit: 1 }),
       ])
 
-      // 0. Analytics Overview
       if (analyticsRes.status === 'fulfilled' && analyticsRes.value) {
         setAnalytics(analyticsRes.value)
       }
 
-      // 1. Users
       let uTotal = 0
       let uList = []
       if (usersRes.status === 'fulfilled' && usersRes.value) {
@@ -152,14 +143,12 @@ export default function DashboardPage() {
         uList = val.data || (Array.isArray(val) ? val.slice(0, 5) : [])
       }
 
-      // 2. Items
       let iTotal = 0
       if (itemsRes.status === 'fulfilled' && itemsRes.value) {
         const val = itemsRes.value
         iTotal = val.total ?? val.data?.length ?? (Array.isArray(val) ? val.length : 0)
       }
 
-      // 3. Payments
       let pTotal = 0
       let pList = []
       if (paymentsRes.status === 'fulfilled' && paymentsRes.value) {
@@ -168,7 +157,6 @@ export default function DashboardPage() {
         pList = val.data || (Array.isArray(val) ? val.slice(0, 5) : [])
       }
 
-      // 4. Matches
       let mTotal = 0
       if (matchesRes.status === 'fulfilled' && matchesRes.value) {
         const val = matchesRes.value
@@ -185,8 +173,8 @@ export default function DashboardPage() {
       setRecentUsers(uList)
       setRecentPayments(pList)
     } catch (err) {
-      console.error('Lỗi khi tải dữ liệu Dashboard:', err)
-      setErrorMsg('Không thể tải dữ liệu tổng quan từ hệ thống.')
+      console.error('Error loading Dashboard data:', err)
+      setErrorMsg('Cannot load overview data from system.')
     } finally {
       setLoading(false)
     }
@@ -196,46 +184,44 @@ export default function DashboardPage() {
     fetchDashboardData()
   }, [fetchDashboardData])
 
-  // 5 Thẻ KPI chính (đã loại bỏ Server Online theo yêu cầu)
   const statCardsData = [
     {
-      label: 'Doanh thu hôm nay',
+      label: "Today's Revenue",
       value: fmtPrice(analytics.revenue?.today),
-      subtitle: `Tháng này: ${fmtPrice(analytics.revenue?.thisMonth)}`,
+      subtitle: `This Month: ${fmtPrice(analytics.revenue?.thisMonth)}`,
       icon: Coins,
       color: 'green',
     },
     {
-      label: 'Doanh thu tháng này',
+      label: "This Month's Revenue",
       value: fmtPrice(analytics.revenue?.thisMonth),
-      subtitle: `Tháng trước: ${fmtPrice(analytics.revenue?.lastMonth)}`,
+      subtitle: `Last Month: ${fmtPrice(analytics.revenue?.lastMonth)}`,
       icon: TrendUp,
       color: 'amber',
     },
     {
-      label: 'Đăng nhập hôm nay',
-      value: `${(analytics.users?.todayActiveUsers ?? 0).toLocaleString()} người`,
-      subtitle: `${(analytics.users?.monthActiveUsers ?? 0).toLocaleString()} người hoạt động tháng này`,
+      label: 'Logins Today',
+      value: `${(analytics.users?.todayActiveUsers ?? 0).toLocaleString()} players`,
+      subtitle: `${(analytics.users?.monthActiveUsers ?? 0).toLocaleString()} active this month`,
       icon: SignIn,
       color: 'purple',
     },
     {
-      label: 'Tổng người dùng',
+      label: 'Total Users',
       value: (analytics.users?.totalUsers ?? stats.totalUsers).toLocaleString(),
-      subtitle: `+${analytics.users?.newUsersToday ?? 0} tài khoản mới hôm nay`,
+      subtitle: `+${analytics.users?.newUsersToday ?? 0} new accounts today`,
       icon: Users,
       color: 'blue',
     },
     {
-      label: 'Trận đấu ghi nhận',
+      label: 'Recorded Matches',
       value: stats.totalMatches.toLocaleString(),
-      subtitle: 'Tổng lịch sử trận đấu',
+      subtitle: 'Total match history',
       icon: GameController,
       color: 'rose',
     },
   ]
 
-  // Chọn bộ dữ liệu theo Timeframe (Ngày, Tháng, Năm)
   const chartDataset = useMemo(() => {
     if (timeframe === 'day') {
       return analytics.dailyStats || []
@@ -243,22 +229,18 @@ export default function DashboardPage() {
     if (timeframe === 'year') {
       return analytics.yearlyStats || []
     }
-    // Mặc định là 'month' (12 tháng)
     return analytics.monthlyStats || []
   }, [timeframe, analytics])
 
-  // Tính toán số liệu thống kê cho biểu đồ hiện tại
   const isRevenue = metricType === 'revenue'
   const values = chartDataset.map(d => (isRevenue ? d.revenue : d.logins))
   const maxVal = Math.max(...values, isRevenue ? 100000 : 10)
   const totalVal = values.reduce((sum, v) => sum + v, 0)
   const avgVal = values.length > 0 ? Math.round(totalVal / values.length) : 0
 
-  // Tìm điểm cao nhất (Peak)
   const peakIndex = values.indexOf(Math.max(...values))
   const peakItem = chartDataset[peakIndex] || null
 
-  // Y-axis 4 mốc: 100%, 75%, 50%, 25%, 0%
   const yTicks = [
     maxVal,
     Math.round(maxVal * 0.75),
@@ -269,18 +251,17 @@ export default function DashboardPage() {
 
   return (
     <>
-      {/* Header */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">Tổng quan hệ thống, doanh số và người dùng TrollArena theo thời gian thực.</p>
+          <p className="page-subtitle">Real-time system overview, sales, and TrollArena users.</p>
         </div>
         <div className="page-actions">
           <button className="btn btn-ghost btn-sm" onClick={fetchDashboardData} disabled={loading}>
-            <ArrowClockwise size={14} className={loading ? 'spin' : ''} aria-hidden="true" /> Làm mới
+            <ArrowClockwise size={14} className={loading ? 'spin' : ''} aria-hidden="true" /> Refresh
           </button>
           <Link to="/admin/users" className="btn btn-primary btn-sm">
-            <Users size={14} aria-hidden="true" /> Quản lý người dùng
+            <Users size={14} aria-hidden="true" /> Manage Users
           </Link>
         </div>
       </div>
@@ -292,69 +273,63 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* KPI Stats Grid (5 thẻ cân đối) */}
       <div className="stats-grid">
         {statCardsData.map(s => (
           <StatCard key={s.label} {...s} />
         ))}
       </div>
 
-      {/* 📊 BIỂU ĐỒ DOANH SỐ & NGƯỜI DÙNG TÙY CHỈNH THEO NGÀY, THÁNG, NĂM */}
       <div className="analytics-trend-card">
         <div className="trend-header">
           <div className="trend-title-group">
-            <h3>Biểu đồ Phân tích & Xu hướng</h3>
+            <h3>Analytics &amp; Trend Chart</h3>
             <p>
-              {timeframe === 'day' && 'Dữ liệu chi tiết 14 ngày gần nhất'}
-              {timeframe === 'month' && `Dữ liệu 12 tháng trong năm ${analytics.currentYear || new Date().getFullYear()}`}
-              {timeframe === 'year' && 'Dữ liệu tăng trưởng qua các năm'}
+              {timeframe === 'day' && 'Detailed data for the last 14 days'}
+              {timeframe === 'month' && `12-month data in ${analytics.currentYear || new Date().getFullYear()}`}
+              {timeframe === 'year' && 'Yearly growth data'}
             </p>
           </div>
 
           <div className="trend-controls-wrapper">
-            {/* Bộ chọn Ngày / Tháng / Năm */}
             <div className="trend-pill-group">
               <button
                 className={`trend-pill-btn ${timeframe === 'day' ? 'active' : ''}`}
                 onClick={() => setTimeframe('day')}
               >
-                📅 Theo Ngày
+                📅 Daily
               </button>
               <button
                 className={`trend-pill-btn ${timeframe === 'month' ? 'active' : ''}`}
                 onClick={() => setTimeframe('month')}
               >
-                🗓️ Theo Tháng
+                🗓️ Monthly
               </button>
               <button
                 className={`trend-pill-btn ${timeframe === 'year' ? 'active' : ''}`}
                 onClick={() => setTimeframe('year')}
               >
-                📈 Theo Năm
+                📈 Yearly
               </button>
             </div>
 
-            {/* Bộ chọn Doanh thu / Đăng nhập */}
             <div className="trend-pill-group">
               <button
                 className={`trend-pill-btn ${metricType === 'revenue' ? 'active revenue' : ''}`}
                 onClick={() => setMetricType('revenue')}
               >
-                💰 Doanh thu (VND)
+                💰 Revenue (VND)
               </button>
               <button
                 className={`trend-pill-btn ${metricType === 'logins' ? 'active logins' : ''}`}
                 onClick={() => setMetricType('logins')}
               >
-                👥 Người đăng nhập
+                👥 Logins
               </button>
             </div>
           </div>
         </div>
 
-        {/* Chart Canvas Area */}
         <div className="chart-canvas-area">
-          {/* Trục Y hiển thị mốc tiền / người */}
           <div className="chart-y-axis">
             {yTicks.map((t, i) => (
               <span key={i} className="chart-y-tick">
@@ -363,18 +338,16 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          {/* Đường lưới ngang mờ */}
           <div className="chart-grid-lines">
             {yTicks.map((_, i) => (
               <div key={i} className="chart-grid-line" />
             ))}
           </div>
 
-          {/* Các cột dữ liệu */}
           <div className="chart-bars-viewport">
             {chartDataset.length === 0 ? (
               <div style={{ textAlign: 'center', width: '100%', color: 'var(--text-dim)', alignSelf: 'center' }}>
-                Đang tổng hợp dữ liệu thống kê...
+                Aggregating statistical data...
               </div>
             ) : (
               chartDataset.map((d, index) => {
@@ -394,7 +367,7 @@ export default function DashboardPage() {
                       <div className="chart-bar-tooltip">
                         <span className="tooltip-title">{d.label || d.shortLabel}</span>
                         <span className="tooltip-value" style={{ color: isRevenue ? '#34d399' : '#a78bfa' }}>
-                          {isRevenue ? fmtPrice(val) : `${val.toLocaleString()} người chơi`}
+                          {isRevenue ? fmtPrice(val) : `${val.toLocaleString()} players`}
                         </span>
                       </div>
                     )}
@@ -409,7 +382,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Nhãn trục X bên dưới */}
         <div className="chart-x-axis">
           {chartDataset.map((d, index) => {
             const isHovered = hoveredIndex === index
@@ -425,69 +397,67 @@ export default function DashboardPage() {
           })}
         </div>
 
-        {/* 4 Hộp Tóm Tắt Chỉ Số Nổi Bật */}
         <div className="trend-summary-grid">
           <div className="trend-summary-box">
-            <span className="trend-summary-box-label">Tổng trong kỳ ({chartDataset.length} mốc)</span>
+            <span className="trend-summary-box-label">Period Total ({chartDataset.length} intervals)</span>
             <span className="trend-summary-box-value" style={{ color: isRevenue ? 'var(--success)' : 'var(--secondary)' }}>
-              {isRevenue ? fmtPrice(totalVal) : `${totalVal.toLocaleString()} lượt`}
+              {isRevenue ? fmtPrice(totalVal) : `${totalVal.toLocaleString()} logins`}
             </span>
             <span className="trend-summary-box-sub">
-              {timeframe === 'day' ? '14 ngày gần nhất' : timeframe === 'month' ? '12 tháng năm nay' : 'Theo từng năm'}
+              {timeframe === 'day' ? 'Last 14 days' : timeframe === 'month' ? '12 months this year' : 'By year'}
             </span>
           </div>
 
           <div className="trend-summary-box">
-            <span className="trend-summary-box-label">Trung bình mỗi mốc</span>
+            <span className="trend-summary-box-label">Interval Average</span>
             <span className="trend-summary-box-value">
-              {isRevenue ? fmtPrice(avgVal) : `${avgVal.toLocaleString()} người/mốc`}
+              {isRevenue ? fmtPrice(avgVal) : `${avgVal.toLocaleString()} players/interval`}
             </span>
             <span className="trend-summary-box-sub">
-              {timeframe === 'day' ? 'Mỗi ngày' : timeframe === 'month' ? 'Mỗi tháng' : 'Mỗi năm'}
+              {timeframe === 'day' ? 'Per day' : timeframe === 'month' ? 'Per month' : 'Per year'}
             </span>
           </div>
 
           <div className="trend-summary-box">
-            <span className="trend-summary-box-label">Mốc cao nhất (Peak)</span>
+            <span className="trend-summary-box-label">Peak Period</span>
             <span className="trend-summary-box-value font-bold" style={{ color: 'var(--warning)' }}>
-              {peakItem ? (isRevenue ? fmtPrice(peakItem.revenue) : `${peakItem.logins.toLocaleString()} người`) : '—'}
+              {peakItem ? (isRevenue ? fmtPrice(peakItem.revenue) : `${peakItem.logins.toLocaleString()} players`) : '—'}
             </span>
             <span className="trend-summary-box-sub">
-              {peakItem ? (peakItem.label || peakItem.shortLabel) : 'Chưa ghi nhận'}
+              {peakItem ? (peakItem.label || peakItem.shortLabel) : 'None recorded'}
             </span>
           </div>
 
           <div className="trend-summary-box">
-            <span className="trend-summary-box-label">Doanh thu toàn thời gian</span>
+            <span className="trend-summary-box-label">All-Time Revenue</span>
             <span className="trend-summary-box-value font-bold text-success">
               {fmtPrice(analytics.revenue?.total)}
             </span>
             <span className="trend-summary-box-sub">
-              {analytics.revenue?.totalTransactions || stats.totalPayments} giao dịch hoàn tất
+              {analytics.revenue?.totalTransactions || stats.totalPayments} completed transactions
             </span>
           </div>
         </div>
       </div>
 
-      {/* Danh sách người dùng mới nhất (Full width rộng rãi, không còn cột server che khuất) */}
       <div className="table-container" style={{ marginTop: 20 }}>
         <div className="table-toolbar">
           <div className="table-toolbar-left">
-            <span className="table-title">Người dùng mới nhất</span>
+            <span className="table-title">Recent Users</span>
             <span className="table-count">{recentUsers.length}</span>
           </div>
           <div className="table-toolbar-right">
-            <Link to="/admin/users" className="btn btn-ghost btn-sm">Xem tất cả</Link>
+            <Link to="/admin/users" className="btn btn-ghost btn-sm">View all</Link>
           </div>
         </div>
         <div className="table-scroll">
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Người dùng</th>
+                <th>User</th>
                 <th>Role</th>
-                <th>Trạng thái</th>
-                <th>Ngày tham gia</th>
+                <th>Status</th>
+                <th>Joined Date</th>
               </tr>
             </thead>
             <tbody>
@@ -495,18 +465,18 @@ export default function DashboardPage() {
                 <tr>
                   <td colSpan={4} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
                     <ArrowClockwise size={20} className="spin" style={{ marginBottom: 6 }} />
-                    <div>Đang tải danh sách người dùng...</div>
+                    <div>Loading user list...</div>
                   </td>
                 </tr>
               ) : recentUsers.length === 0 ? (
                 <tr>
                   <td colSpan={4} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-                    Chưa có người dùng nào.
+                    No users yet.
                   </td>
                 </tr>
               ) : (
                 recentUsers.map(u => {
-                  const name = u.display_name || u.displayName || u.username || 'Người chơi'
+                  const name = u.display_name || u.displayName || u.username || 'Player'
                   const username = u.username || 'user'
                   const role = u.role || 'Player'
                   const status = u.status || (u.isActive === false ? 'InActive' : 'Active')
@@ -536,7 +506,7 @@ export default function DashboardPage() {
                       </td>
                       <td><StatusBadge status={status} /></td>
                       <td className="text-muted text-sm">
-                        {joined ? new Date(joined).toLocaleDateString('vi-VN') : '—'}
+                        {joined ? new Date(joined).toLocaleDateString('en-US') : '—'}
                       </td>
                     </tr>
                   )
@@ -547,27 +517,26 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Giao dịch nạp tiền gần đây */}
       <div className="table-container" style={{ marginTop: 20 }}>
         <div className="table-toolbar">
           <div className="table-toolbar-left">
-            <span className="table-title">Giao dịch nạp tiền gần đây</span>
+            <span className="table-title">Recent Top-Up Transactions</span>
             <span className="table-count">{recentPayments.length}</span>
           </div>
           <div className="table-toolbar-right">
-            <Link to="/admin/transactions" className="btn btn-ghost btn-sm">Xem tất cả</Link>
+            <Link to="/admin/transactions" className="btn btn-ghost btn-sm">View all</Link>
           </div>
         </div>
         <div className="table-scroll">
           <table className="admin-table">
             <thead>
               <tr>
-                <th>Mã GD Cổng</th>
-                <th>Người dùng</th>
-                <th>Số tiền</th>
-                <th>Gems nhận</th>
-                <th>Trạng thái</th>
-                <th>Thời gian</th>
+                <th>Gateway Txn ID</th>
+                <th>User</th>
+                <th>Amount</th>
+                <th>Gems Credited</th>
+                <th>Status</th>
+                <th>Timestamp</th>
               </tr>
             </thead>
             <tbody>
@@ -575,13 +544,13 @@ export default function DashboardPage() {
                 <tr>
                   <td colSpan={6} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
                     <ArrowClockwise size={20} className="spin" style={{ marginBottom: 6 }} />
-                    <div>Đang tải giao dịch...</div>
+                    <div>Loading transactions...</div>
                   </td>
                 </tr>
               ) : recentPayments.length === 0 ? (
                 <tr>
                   <td colSpan={6} style={{ textAlign: 'center', padding: '30px', color: 'var(--text-muted)' }}>
-                    Chưa có giao dịch nào được ghi nhận.
+                    No transactions recorded yet.
                   </td>
                 </tr>
               ) : (
@@ -591,7 +560,7 @@ export default function DashboardPage() {
                   const username = t.users?.username ? `@${t.users.username}` : ''
                   const amount = fmtPrice(t.amount, t.fiat_currency)
                   const gems = t.gem_amount || 0
-                  const time = t.created_at ? new Date(t.created_at).toLocaleString('vi-VN') : '—'
+                  const time = t.created_at ? new Date(t.created_at).toLocaleString('en-US') : '—'
 
                   return (
                     <tr key={t.id}>
