@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import manager from '@/services/serverManagerService'
+import manager, { ServerManagerApiError } from '@/services/serverManagerService'
 import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './ServerControlPage.css'
 
 const names = { OVERVIEW: 'Overview', GAME: 'GameServer', CLIENT: 'Game Client', BE: 'Backend', FE: 'Frontend', ENV: '.env Settings' }
 const running = (job) => ['Queued', 'Running'].includes(job?.status)
 const short = (value) => value?.slice(0, 12) || '—'
-const errorText = (error) => getFriendlyErrorMessage(error, 'Unable to connect to the server manager. Please try again.')
+const errorText = (error) => error instanceof ServerManagerApiError ? error.message : getFriendlyErrorMessage(error, 'Unable to connect to the server manager. Please try again.')
 
 export default function ServerControlPage() {
   const [tab, setTab] = useState('OVERVIEW')

@@ -25,14 +25,11 @@ function upstreamProxy(origin) {
   }
 }
 
-// Management always belongs to the VM, even when application APIs use a local BE.
-// VM mode keeps login and management on the same BE/session, ignoring local overrides.
+// Native BE owns authentication and /api/admin/server-manager alike.
+// Keep one upstream so a local login can never be mixed with another BE's jobs.
 export function createDevApiProxies(env = {}, { vmOnly = false } = {}) {
-  const vmTarget = env.DEV_VM_API_TARGET?.trim() || PUBLIC_API
-  return {
-    '/api/admin/server-manager': upstreamProxy(vmOnly
-      ? vmTarget
-      : env.DEV_SERVER_MANAGER_API_TARGET?.trim() || PUBLIC_API),
-    '/api': vmOnly ? upstreamProxy(vmTarget) : createDevApiProxy(env),
-  }
+  const proxy = vmOnly
+    ? upstreamProxy(env.DEV_VM_API_TARGET?.trim() || PUBLIC_API)
+    : createDevApiProxy(env)
+  return { '/api': proxy }
 }
