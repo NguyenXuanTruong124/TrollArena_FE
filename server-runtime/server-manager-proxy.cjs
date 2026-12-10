@@ -31,7 +31,7 @@ function createServerManagerProxy({backendOrigin='http://127.0.0.1:3000',
   return async function handle(req,res) {
     res.setHeader('Cache-Control','no-store');
     const url=new URL(req.url,'http://127.0.0.1');
-    if(!url.pathname.startsWith(PREFIX+'/'))return json(res,404,{message:'Không tìm thấy thao tác.'});
+    if(!url.pathname.startsWith(PREFIX+'/'))return json(res,404,{message:'Action not found.'});
     try {
       const origin=req.headers.origin;
       const corsHeaders=origin?{Origin:origin}:{};
@@ -41,7 +41,7 @@ function createServerManagerProxy({backendOrigin='http://127.0.0.1:3000',
           headers:{...corsHeaders,'Access-Control-Request-Method':req.headers['access-control-request-method']||'GET',
             'Access-Control-Request-Headers':req.headers['access-control-request-headers']||'authorization,content-type'},
         });
-        if(origin&&response.headers.get('access-control-allow-origin')!==origin)return json(res,403,{message:'Origin không được phép.'});
+        if(origin&&response.headers.get('access-control-allow-origin')!==origin)return json(res,403,{message:'Origin is not allowed.'});
         for(const key of ['access-control-allow-origin','access-control-allow-methods','access-control-allow-headers','access-control-allow-credentials','vary']) {
           const value=response.headers.get(key);if(value)res.setHeader(key,value);
         }
@@ -55,14 +55,14 @@ function createServerManagerProxy({backendOrigin='http://127.0.0.1:3000',
         headers:{...corsHeaders,...(/^Bearer [^\s]{1,8192}$/.test(authorization||'')?{Authorization:authorization}:{})},
       });
       if(origin) {
-        if(response.headers.get('access-control-allow-origin')!==origin)return json(res,403,{message:'Origin không được phép.'});
+        if(response.headers.get('access-control-allow-origin')!==origin)return json(res,403,{message:'Origin is not allowed.'});
         res.setHeader('Access-Control-Allow-Origin',origin);
         res.setHeader('Vary','Origin');
       }
       if(!response.ok)return json(res,response.status===401||response.status===403?response.status:503,
-        {message:response.status===401?'Phiên đăng nhập không hợp lệ.':'Không xác minh được quyền quản trị.'});
+        {message:response.status===401?'Your sign-in session is invalid.':'Unable to verify administrator access.'});
       const user=await response.json();
-      if(String(user.role||'').toLowerCase()!=='admin')return json(res,403,{message:'Chỉ quản trị viên được sử dụng chức năng này.'});
+      if(String(user.role||'').toLowerCase()!=='admin')return json(res,403,{message:'Only administrators can use this feature.'});
       const route=url.pathname.slice(PREFIX.length);
       let result;
       if(req.method==='GET'&&route==='/overview')result=await agent.overview();
@@ -77,20 +77,20 @@ function createServerManagerProxy({backendOrigin='http://127.0.0.1:3000',
       } else if(req.method==='GET'&&route==='/env')result=await agent.environment(url.searchParams.get('app'));
       else if(req.method==='GET'&&/^\/client-builds\/[a-zA-Z0-9_-]{1,90}\/download$/.test(route)) {
         const download=await agent.download(route.split('/')[2]);
-        if(!download.body)return json(res,502,{message:'Không đọc được bản build.'});
+        if(!download.body)return json(res,502,{message:'Unable to read the build.'});
         for(const key of ['content-type','content-length','content-disposition']) {
           const value=download.headers.get(key);if(value)res.setHeader(key,value);
         }
         res.writeHead(200);
         await pipeline(Readable.fromWeb(download.body),res);return;
-      } else return json(res,404,{message:'Không tìm thấy thao tác.'});
+      } else return json(res,404,{message:'Action not found.'});
       json(res,200,result);
     } catch(error) {
       if(res.headersSent){res.destroy();return;}
       const status=Number(error.status);
       const unavailable=error.name==='TimeoutError'||error.name==='TypeError';
       json(res,status>=400&&status<600?status:unavailable?503:400,
-        {message:unavailable?'Dịch vụ quản lý server tạm thời không kết nối được.':'Không thực hiện được yêu cầu. Kiểm tra dữ liệu hoặc log tác vụ.'});
+        {message:unavailable?'The server management service is temporarily unavailable.':'Unable to complete the request. Check the input or job log.'});
     }
   };
 }
