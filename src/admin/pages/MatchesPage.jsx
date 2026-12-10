@@ -201,8 +201,6 @@ export default function MatchesPage() {
             <div className="tabs">
               {[
                 ['all', 'All'],
-                ['playing', 'Playing'],
-                ['completed', 'Completed'],
               ].map(([v, l]) => (
                 <button
                   key={v}
