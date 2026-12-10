@@ -1,7 +1,3 @@
-/**
- * Centralized config - đọc tất cả biến môi trường từ .env
- * Sử dụng: import config from '@/utils/config'
- */
 const config = {
   api: {
     baseUrl: import.meta.env.VITE_API_BASE_URL,

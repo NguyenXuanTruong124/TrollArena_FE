@@ -3,20 +3,20 @@ import axiosInstance, {
   REFRESH_TOKEN_KEY,
   USER_INFO_KEY,
   AUTH_EXPIRES_AT_KEY,
+  SLIDING_SESSION_MS,
+  slideAuthSession,
   clearAuthStorage,
   getStoredToken,
 } from './axiosInstance'
 
-const SESSION_LIFETIME_MS = 30 * 60 * 1000 // 30 phút
+const SESSION_LIFETIME_MS = 30 * 60 * 1000
 
 const authService = {
-  /**
-   * Đăng nhập
-   * @param {{ username: string, password: string }} credentials
-   * @returns {Promise<{ message: string, user: object, accessToken: string, refreshToken: string, expiresIn: number }>}
-   */
   login: async (credentials) => {
-    const data = await axiosInstance.post('/api/auth/login', credentials)
+    const data = await axiosInstance.post('/api/auth/login', {
+      ...credentials,
+      clientType: 'web',
+    })
     if (data?.accessToken) {
       sessionStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken)
       if (data.refreshToken) {
@@ -25,16 +25,12 @@ const authService = {
       if (data.user) {
         sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(data.user))
       }
-      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SESSION_LIFETIME_MS))
+      slideAuthSession()
       window.dispatchEvent(new Event('auth-change'))
     }
     return data
   },
 
-  /**
-   * Đăng nhập tự động bằng vé SSO từ Game (1 lần, 60s)
-   * @param {string} ticket
-   */
   ssoLogin: async (ticket) => {
     const data = await axiosInstance.post('/api/auth/sso-login', { ticket })
     if (data?.accessToken) {
@@ -45,16 +41,12 @@ const authService = {
       if (data.user) {
         sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(data.user))
       }
-      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SESSION_LIFETIME_MS))
+      slideAuthSession()
       window.dispatchEvent(new Event('auth-change'))
     }
     return data
   },
 
-  /**
-   * Làm mới token
-   * @param {{ refreshToken?: string }} [params]
-   */
   refreshToken: async (params) => {
     const refreshToken = params?.refreshToken || sessionStorage.getItem(REFRESH_TOKEN_KEY)
     const data = await axiosInstance.post('/api/auth/refresh-token', { refreshToken })
@@ -63,15 +55,12 @@ const authService = {
       if (data.refreshToken) {
         sessionStorage.setItem(REFRESH_TOKEN_KEY, data.refreshToken)
       }
-      sessionStorage.setItem(AUTH_EXPIRES_AT_KEY, String(Date.now() + SESSION_LIFETIME_MS))
+      slideAuthSession()
       window.dispatchEvent(new Event('auth-change'))
     }
     return data
   },
 
-  /**
-   * Đăng xuất
-   */
   logout: async () => {
     try {
       await axiosInstance.post('/api/auth/logout')
@@ -80,17 +69,20 @@ const authService = {
     }
   },
 
-  /**
-   * Đổi mật khẩu
-   * @param {{ oldPassword: string, newPassword: string, confirmNewPassword: string }} payload
-   */
   changePassword: (payload) => {
     return axiosInstance.patch('/api/auth/change-password', payload)
   },
 
-  /**
-   * Lấy thông tin user hiện tại từ sessionStorage (kiểm tra hạn 30 phút)
-   */
+  updateProfile: async (userId, payload) => {
+    const res = await axiosInstance.patch(`/api/users/${userId}`, payload)
+    const updatedUser = res?.user || res?.data || res
+    if (updatedUser && (updatedUser.id || updatedUser.username)) {
+      sessionStorage.setItem(USER_INFO_KEY, JSON.stringify(updatedUser))
+      window.dispatchEvent(new Event('auth-change'))
+    }
+    return res
+  },
+
   getCurrentUser: () => {
     try {
       if (!authService.isAuthenticated()) return null
@@ -101,10 +93,6 @@ const authService = {
     }
   },
 
-  /**
-   * Lấy thông tin người dùng hiện tại từ backend (GET /api/users/me)
-   * Cập nhật thông tin chi tiết và số dư ví (wallet: { coins, gems })
-   */
   getProfile: async () => {
     try {
       if (!authService.isAuthenticated()) return null
@@ -122,9 +110,6 @@ const authService = {
     return authService.getCurrentUser()
   },
 
-  /**
-   * Kiểm tra đã đăng nhập chưa và token còn hạn trong 30 phút không
-   */
   isAuthenticated: () => {
     const token = getStoredToken()
     return Boolean(token)

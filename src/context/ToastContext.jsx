@@ -3,9 +3,6 @@ import ToastContainer from '@/components/Toast'
 
 const ToastContext = createContext(null)
 
-/**
- * Bọc app/layout bằng ToastProvider để dùng useToastContext() ở bất kỳ page nào
- */
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([])
 
@@ -20,10 +17,10 @@ export function ToastProvider({ children }) {
   }, [])
 
   const toast = {
-    success: (message, title = 'Thành công') => add({ type: 'success', title, message, duration: 3500 }),
-    error:   (message, title = 'Lỗi')        => add({ type: 'error',   title, message, duration: 5000 }),
-    warning: (message, title = 'Cảnh báo')   => add({ type: 'warning', title, message, duration: 4000 }),
-    info:    (message, title)                 => add({ type: 'info',    title, message, duration: 4000 }),
+    success: (message, title = 'Success')     => add({ type: 'success', title, message, duration: 3500 }),
+    error:   (message, title = 'Error')       => add({ type: 'error',   title, message, duration: 5000 }),
+    warning: (message, title = 'Warning')     => add({ type: 'warning', title, message, duration: 4000 }),
+    info:    (message, title = 'Information') => add({ type: 'info',    title, message, duration: 4000 }),
   }
 
   return (
@@ -34,16 +31,8 @@ export function ToastProvider({ children }) {
   )
 }
 
-/**
- * Hook để gọi toast từ bất kỳ component nào bên trong ToastProvider
- * 
- * @example
- * const toast = useToastContext()
- * toast.success('Lưu thành công!')
- * toast.error('Không thể kết nối máy chủ.')
- */
 export function useToastContext() {
   const ctx = useContext(ToastContext)
-  if (!ctx) throw new Error('useToastContext phải dùng bên trong <ToastProvider>')
+  if (!ctx) throw new Error('useToastContext must be used within <ToastProvider>')
   return ctx
 }

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import manager from '@/services/serverManagerService'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './ServerControlPage.css'
 
-const names = { OVERVIEW: 'Tổng quan', GAME: 'GameServer', CLIENT: 'Game Client', BE: 'Backend', FE: 'Frontend', ENV: 'Cấu hình .env' }
+const names = { OVERVIEW: 'Overview', GAME: 'GameServer', CLIENT: 'Game Client', BE: 'Backend', FE: 'Frontend', ENV: '.env Settings' }
 const running = (job) => ['Queued', 'Running'].includes(job?.status)
 const short = (value) => value?.slice(0, 12) || '—'
-const errorText = (error) => error.response?.data?.message || error.message || 'Không kết nối được dịch vụ quản lý.'
+const errorText = (error) => getFriendlyErrorMessage(error, 'Unable to connect to the server manager. Please try again.')
 
 export default function ServerControlPage() {
   const [tab, setTab] = useState('OVERVIEW')
@@ -19,6 +20,9 @@ export default function ServerControlPage() {
   const [branches, setBranches] = useState({})
   const [selected, setSelected] = useState({ GAME: 'develop', CLIENT: 'develop', BE: 'develop', FE: 'develop' })
   const [duration, setDuration] = useState(720)
+  const [backendUrl, setBackendUrl] = useState('')
+  const [serverToken, setServerToken] = useState('')
+  const [backendDirty, setBackendDirty] = useState(false)
   const [envApp, setEnvApp] = useState('BE')
   const [envText, setEnvText] = useState('')
   const [showEnv, setShowEnv] = useState(false)
@@ -32,6 +36,9 @@ export default function ServerControlPage() {
   const terminalHandled = useRef(null)
   const envSaveJob = useRef(null)
   const busy = submitting || running(job) || Boolean(overview?.active)
+  useEffect(() => {
+    if (!backendDirty && overview?.gameBackend) setBackendUrl(overview.gameBackend.backendUrl || overview.gameBackend.activeBackendUrl || '')
+  }, [overview?.gameBackend, backendDirty])
 
   const refresh = useCallback(async () => {
     if (!alive.current) return
@@ -86,8 +93,11 @@ export default function ServerControlPage() {
             setEnvDirty(false)
             envSaveJob.current = null
           }
-          setNotice(value.status === 'Completed' ? 'Tác vụ đã hoàn tất.' : '')
-          if (value.status === 'Failed') setError(value.message || 'Tác vụ thất bại. Xem log bên dưới.')
+          if (value.action === 'SaveBackendConfig' && value.status === 'Completed') {
+            setBackendDirty(false); setServerToken('')
+          }
+          setNotice(value.status === 'Completed' ? 'Task completed.' : '')
+          if (value.status === 'Failed') setError(value.message || 'Task failed. See the log below.')
           refresh()
         }
       } catch (err) {
@@ -107,7 +117,7 @@ export default function ServerControlPage() {
     try {
       const value = await manager.submit(body)
       if (!alive.current) return
-      setJob({ id: value.id, target: body.target, action: body.action, status: 'Queued', message: 'Đang chuẩn bị…' })
+      setJob({ id: value.id, target: body.target, action: body.action, status: 'Queued', message: 'Preparing…' })
       setJobId(value.id)
       setOverview((old) => old ? { ...old, active: value.id } : old)
       if (body.action === 'SaveEnv') envSaveJob.current = value.id
@@ -116,20 +126,20 @@ export default function ServerControlPage() {
   }
 
   async function closeRoom(id) {
-    if (busy || !window.confirm('Đóng phòng ' + id + '? Người chơi trong phòng sẽ bị ngắt kết nối.')) return
+    if (busy || !window.confirm('Close room ' + id + '? Players in this room will be disconnected.')) return
     setSubmitting(true)
-    try { await manager.closeRoom(id); if (alive.current) { setNotice('Đã yêu cầu đóng phòng ' + id); await refresh() } }
+    try { await manager.closeRoom(id); if (alive.current) { setNotice('Requested closure of room ' + id); await refresh() } }
     catch (err) { if (alive.current) setError(errorText(err)) }
     finally { if (alive.current) setSubmitting(false) }
   }
 
   function changeEnvApp(app) {
-    if (envDirty && !window.confirm('Bỏ nội dung cấu hình chưa lưu?')) return
+    if (envDirty && !window.confirm('Discard unsaved configuration changes?')) return
     envRequest.current?.abort()
     setEnvApp(app); setEnvText(''); setShowEnv(false); setEnvDirty(false); setEnvLoading(false)
   }
   async function loadEnvironment() {
-    if (envDirty && !window.confirm('Nạp lại và bỏ nội dung chưa lưu?')) return
+    if (envDirty && !window.confirm('Reload and discard unsaved changes?')) return
     envRequest.current?.abort()
     const controller = new AbortController()
     envRequest.current = controller
@@ -144,8 +154,7 @@ export default function ServerControlPage() {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    if (file.size > 64000) { setError('File cấu hình tối đa 64 KB.'); return }
-    // Cancel outstanding server loads so a response cannot overwrite the imported file.
+    if (file.size > 64000) { setError('Configuration files must be 64 KB or smaller.'); return }
     envRequest.current?.abort()
     const controller = new AbortController()
     envRequest.current = controller
@@ -155,7 +164,7 @@ export default function ServerControlPage() {
       if (!controller.signal.aborted && alive.current) {
         setEnvText(text); setEnvDirty(true); setShowEnv(false); setEnvLoading(false)
       }
-    } catch { if (!controller.signal.aborted && alive.current) setError('Không đọc được file cấu hình.') }
+    } catch { if (!controller.signal.aborted && alive.current) setError('Unable to read the configuration file.') }
   }
   async function download(build) {
     setDownloadId(build.id); setError('')
@@ -168,102 +177,113 @@ export default function ServerControlPage() {
       document.body.append(link); link.click(); link.remove()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     } catch (err) {
-      if (alive.current) setError(err.response?.data instanceof Blob ? 'Không tải được bản build. Kiểm tra quyền truy cập hoặc thử lại.' : errorText(err))
+      if (alive.current) setError(err.response?.data instanceof Blob ? 'Unable to download the build. Check your access or try again.' : errorText(err))
     } finally { if (alive.current) setDownloadId(null) }
   }
 
   function branchControls(target) {
     const options = [...new Set([selected[target], ...(branches[target] || [])].filter(Boolean))]
     return <div className="sc-actions">
-      <label>Nhánh Git<select value={selected[target]} onChange={(e) => setSelected({ ...selected, [target]: e.target.value })} disabled={busy}>
+      <label>Git branch<select value={selected[target]} onChange={(e) => setSelected({ ...selected, [target]: e.target.value })} disabled={busy}>
         {options.map((branch) => <option key={branch}>{branch}</option>)}
       </select></label>
-      <button className="btn btn-ghost" disabled={busy || !overview} onClick={() => submit({ target, action: 'Branches' })}>Tải danh sách nhánh</button>
+      <button className="btn btn-ghost" disabled={busy || !overview} onClick={() => submit({ target, action: 'Branches' })}>Load branches</button>
     </div>
   }
 
   return <section className="server-control">
     <header className="page-header">
-      <div><h1 className="page-title">Điều khiển server</h1><p className="page-subtitle">Build và triển khai trên VM · trạng thái lấy trực tiếp từ máy chủ</p></div>
-      <button className="btn btn-ghost" onClick={refresh}>Làm mới</button>
+      <div><h1 className="page-title">Server Control</h1><p className="page-subtitle">Build and deploy on the VM · live server status</p></div>
+      <button className="btn btn-ghost" onClick={refresh}>Refresh</button>
     </header>
-    <nav className="sc-tabs" aria-label="Chức năng quản lý server">
+    <nav className="sc-tabs" aria-label="Server management">
       {Object.entries(names).map(([key, name]) => <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>{name}</button>)}
     </nav>
     {(error || connectionError) && <div className="alert alert-error" role="alert">{error || connectionError}</div>}
     {notice && <p className="sc-notice" role="status">{notice}</p>}
-    {busy && <p className="sc-notice" role="status">VM đang xử lý tác vụ. Bạn có thể rời trang; tác vụ tiếp tục chạy trên máy chủ.</p>}
-    {!overview && !connectionError && <p role="status">Đang tải trạng thái VM…</p>}
+    {busy && <p className="sc-notice" role="status">The VM is processing a task. You can leave this page; the task will keep running on the server.</p>}
+    {!overview && !connectionError && <p role="status">Loading VM status…</p>}
 
     {tab === 'OVERVIEW' && overview && <>
       <div className="sc-stats">
-        <article><span>Backend</span><strong>{overview.backend ? 'Hoạt động' : 'Chưa kết nối'}</strong><small>{short(overview.apps?.BE?.current?.commit)}</small></article>
-        <article><span>GameServer đã deploy</span><strong>{short(overview.game?.commit)}</strong><small>{overview.game?.branch || '—'} · {overview.game?.duration || '—'} giây/trận</small></article>
-        <article><span>Relay</span><strong>{overview.relay?.relay || 'Chưa kết nối'}</strong><small>{overview.relay?.rooms ?? '—'} phòng · {overview.relay?.connections ?? '—'} kết nối</small></article>
+        <article><span>Backend</span><strong>{overview.backend ? 'Online' : 'Disconnected'}</strong><small>{short(overview.apps?.BE?.current?.commit)}</small></article>
+        <article><span>Deployed GameServer</span><strong>{short(overview.game?.commit)}</strong><small>{overview.game?.branch || '—'} · {overview.game?.duration || '—'} seconds/match</small></article>
+        <article><span>Relay</span><strong>{overview.relay?.relay || 'Disconnected'}</strong><small>{overview.relay?.rooms ?? '—'} rooms · {overview.relay?.connections ?? '—'} connections</small></article>
       </div>
-      <div className="sc-panel"><h2>Phòng đang mở</h2>
-        {overview.rooms === null ? <p>Chưa tải được danh sách phòng.</p> : <div className="sc-table"><table><thead><tr><th>Phòng</th><th>Cổng nội bộ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-          <tbody>{(overview.rooms || []).map((room) => <tr key={room.roomId}><td>{room.roomId}</td><td>{room.port}</td><td>{room.status || '—'}</td><td><button className="btn btn-danger btn-sm" disabled={busy} onClick={() => closeRoom(room.roomId)}>Đóng phòng</button></td></tr>)}</tbody></table>
-          {!overview.rooms?.length && <p>Chưa có phòng đang mở.</p>}</div>}
+      <div className="sc-panel"><h2>Active rooms</h2>
+        {overview.rooms === null ? <p>Unable to load rooms.</p> : <div className="sc-table"><table><thead><tr><th>Room</th><th>Internal port</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>{(overview.rooms || []).map((room) => <tr key={room.roomId}><td>{room.roomId}</td><td>{room.port}</td><td>{room.status || '—'}</td><td><button className="btn btn-danger btn-sm" disabled={busy} onClick={() => closeRoom(room.roomId)}>Close room</button></td></tr>)}</tbody></table>
+          {!overview.rooms?.length && <p>No active rooms.</p>}</div>}
       </div>
     </>}
 
     {['GAME', 'CLIENT'].includes(tab) && <div className="sc-panel">
       <h2>{names[tab]}</h2>{branchControls(tab)}
       <div className="sc-actions">
-        {tab === 'GAME' && <label>Thời gian trận (giây)<input type="number" min="30" max="7200" step="1" value={duration} disabled={busy} onChange={(e) => setDuration(Number(e.target.value))} /></label>}
+        {tab === 'GAME' && <label>Match duration (seconds)<input type="number" min="30" max="7200" step="1" value={duration} disabled={busy} onChange={(e) => setDuration(Number(e.target.value))} /></label>}
         <button className="btn btn-primary" disabled={busy || !overview || !selected[tab] || (tab === 'GAME' && (!Number.isInteger(duration) || duration < 30 || duration > 7200))}
           onClick={() => submit({ target: tab, action: 'Build', branch: selected[tab], ...(tab === 'GAME' ? { duration } : {}) })}>
           {tab === 'GAME' ? 'Build GameServer' : 'Build game Windows Release'}
         </button>
         {tab === 'GAME' && <>
-          <button className="btn btn-ghost" disabled={busy || !overview} onClick={() => submit({ target: 'GAME', action: 'Backup' })}>Sao lưu server</button>
-          <button className="btn btn-ghost" disabled={busy || !overview} onClick={() => submit({ target: 'GAME', action: 'Probe' })}>Kiểm tra bản đang dùng</button>
+          <button className="btn btn-ghost" disabled={busy || !overview} onClick={() => submit({ target: 'GAME', action: 'Backup' })}>Back up server</button>
+          <button className="btn btn-ghost" disabled={busy || !overview} onClick={() => submit({ target: 'GAME', action: 'Probe' })}>Verify current version</button>
         </>}
       </div>
-      <p className="sc-help">{tab === 'GAME' ? 'Build xong, chọn Deploy ở danh sách phiên bản để áp dụng. Cần chờ các phòng kết thúc trước khi cập nhật server.' : 'Bản Release và ZIP được lưu trên VM. Dùng nút Tải ZIP để tải bản game hoàn chỉnh.'}</p>
+      <p className="sc-help">{tab === 'GAME' ? 'After building, select Deploy in the version list. Wait for all rooms to close before updating the server.' : 'Release builds and ZIP files are stored on the VM. Use Download ZIP to get the complete game.'}</p>
     </div>}
 
-    {tab === 'GAME' && <div className="sc-panel"><h2>Phiên bản và backup trên VM</h2><div className="sc-table">
-      <table><thead><tr><th>Phiên bản</th><th>Nhánh / commit</th><th>Thời gian trận</th><th>Thao tác</th></tr></thead><tbody>
+    {tab === 'GAME' && <div className="sc-panel"><h2>GameServer Backend Connection</h2>
+      <form onSubmit={(e) => { e.preventDefault(); submit({ target: 'GAME', action: 'SaveBackendConfig', backendUrl, serverToken }, 'Save configuration and restart the Backend? All rooms must be closed first.') }}>
+        <div className="sc-actions">
+          <label>Backend URL<input type="url" value={backendUrl} placeholder="http://127.0.0.1:3000" required disabled={busy} onChange={(e) => { setBackendUrl(e.target.value); setBackendDirty(true) }} /></label>
+          <label>Server Token<input type="password" value={serverToken} autoComplete="new-password" maxLength={512} placeholder={overview?.gameBackend?.tokenConfigured ? 'Token configured · leave blank to keep it' : 'Enter Server Token'} disabled={busy} onChange={(e) => { setServerToken(e.target.value); setBackendDirty(true) }} /></label>
+          <button className="btn btn-primary" disabled={busy || !overview?.gameBackend || Boolean(overview?.rooms?.length) || Boolean(overview?.relay?.connections)}>Save and apply</button>
+        </div>
+      </form>
+      <p className="sc-help">Current: {overview?.gameBackend?.activeBackendUrl || 'Not loaded'}{overview?.gameBackend?.pending ? ' · Configuration changes pending' : ''}. Applying changes restarts BE. New rooms receive the URL and token through ServerBootstrap. No Unity rebuild is required.</p>
+    </div>}
+
+    {tab === 'GAME' && <div className="sc-panel"><h2>Versions and backups on the VM</h2><div className="sc-table">
+      <table><thead><tr><th>Version</th><th>Branch / commit</th><th>Match duration</th><th>Actions</th></tr></thead><tbody>
         {(overview?.versions || []).map((version) => <tr key={version.kind + version.id}>
-          <td>{version.id}<small>{version.kind === 'backup' ? 'Backup' : 'Bản build'}</small></td><td>{version.branch}<small>{short(version.commit)}</small></td><td>{version.duration ?? '—'} giây</td>
-          <td><button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => submit({ target: 'GAME', action: version.kind === 'backup' ? 'Rollback' : 'Deploy', version: version.id }, 'Áp dụng bản ' + version.id + '? Server hiện tại sẽ được sao lưu.')}>{version.kind === 'backup' ? 'Khôi phục' : 'Deploy bản này'}</button></td>
+          <td>{version.id}<small>{version.kind === 'backup' ? 'Backup' : 'Build'}</small></td><td>{version.branch}<small>{short(version.commit)}</small></td><td>{version.duration ?? '—'} seconds</td>
+          <td><button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => submit({ target: 'GAME', action: version.kind === 'backup' ? 'Rollback' : 'Deploy', version: version.id }, 'Apply version ' + version.id + '? The current server will be backed up.')}>{version.kind === 'backup' ? 'Restore' : 'Deploy this build'}</button></td>
         </tr>)}
-      </tbody></table>{!overview?.versions?.length && <p>Chưa có dữ liệu phiên bản.</p>}
+      </tbody></table>{!overview?.versions?.length && <p>No versions available.</p>}
     </div></div>}
 
-    {tab === 'CLIENT' && <div className="sc-panel"><h2>Bản game trên VM</h2><div className="sc-table">
-      <table><thead><tr><th>Phiên bản</th><th>Nhánh / commit</th><th>Kích thước ZIP</th><th>Tải game</th></tr></thead><tbody>
-        {(overview?.clientBuilds || []).map((build) => <tr key={build.id}><td>{build.id}<small>{build.development === false ? 'Release' : 'Development'}</small></td><td>{build.branch}<small>{short(build.commit)}</small></td><td>{Math.round(build.bytes / 1024 / 1024)} MB</td><td><button className="btn btn-ghost btn-sm" disabled={Boolean(downloadId) || build.development !== false} onClick={() => download(build)}>{downloadId === build.id ? 'Đang tải…' : 'Tải ZIP Windows'}</button></td></tr>)}
-      </tbody></table>{!overview?.clientBuilds?.length && <p>Chưa có bản client trên VM.</p>}
+    {tab === 'CLIENT' && <div className="sc-panel"><h2>Game builds on the VM</h2><div className="sc-table">
+      <table><thead><tr><th>Version</th><th>Branch / commit</th><th>ZIP size</th><th>Download game</th></tr></thead><tbody>
+        {(overview?.clientBuilds || []).map((build) => <tr key={build.id}><td>{build.id}<small>{build.development === false ? 'Release' : 'Development'}</small></td><td>{build.branch}<small>{short(build.commit)}</small></td><td>{Math.round(build.bytes / 1024 / 1024)} MB</td><td><button className="btn btn-ghost btn-sm" disabled={Boolean(downloadId) || build.development !== false} onClick={() => download(build)}>{downloadId === build.id ? 'Downloading…' : 'Download Windows ZIP'}</button></td></tr>)}
+      </tbody></table>{!overview?.clientBuilds?.length && <p>No client builds available.</p>}
     </div></div>}
 
     {['BE', 'FE'].includes(tab) && <div className="sc-panel">
-      <h2>{names[tab]}</h2><p>Đang dùng: {overview?.apps?.[tab]?.current?.branch || '—'} · {short(overview?.apps?.[tab]?.current?.commit)}</p>
+      <h2>{names[tab]}</h2><p>Current: {overview?.apps?.[tab]?.current?.branch || '—'} · {short(overview?.apps?.[tab]?.current?.commit)}</p>
       {branchControls(tab)}<div className="sc-actions">
-        <button className="btn btn-primary" disabled={busy || !overview || !selected[tab]} onClick={() => submit({ target: tab, action: 'Deploy', branch: selected[tab] }, 'Cập nhật ' + names[tab] + ' từ nhánh ' + selected[tab] + '?')}>Cập nhật nhánh đã chọn</button>
-        <button className="btn btn-ghost" disabled={busy || !overview?.apps?.[tab]?.previous} onClick={() => submit({ target: tab, action: 'Rollback' }, 'Khôi phục code và cấu hình của bản ' + names[tab] + ' trước?')}>Khôi phục bản trước</button>
-        <button className="btn btn-ghost" disabled={busy || !overview} onClick={() => submit({ target: tab, action: 'Status' })}>Kiểm tra local + public</button>
-      </div><p className="sc-help">VM lấy code, cài package, build và kiểm tra trước khi áp dụng. Khi kích hoạt thất bại, bộ deploy khôi phục bản trước.</p>
+        <button className="btn btn-primary" disabled={busy || !overview || !selected[tab]} onClick={() => submit({ target: tab, action: 'Deploy', branch: selected[tab] }, 'Update ' + names[tab] + ' from branch ' + selected[tab] + '?')}>Update selected branch</button>
+        <button className="btn btn-ghost" disabled={busy || !overview?.apps?.[tab]?.previous} onClick={() => submit({ target: tab, action: 'Rollback' }, 'Restore the previous code and configuration for ' + names[tab] + '?')}>Restore previous version</button>
+        <button className="btn btn-ghost" disabled={busy || !overview} onClick={() => submit({ target: tab, action: 'Status' })}>Check local + public</button>
+      </div><p className="sc-help">The VM fetches code, installs packages, builds and verifies the candidate before activation. If activation fails, the previous version is restored.</p>
     </div>}
 
     {tab === 'ENV' && <div className="sc-panel">
-      <h2>Cấu hình môi trường</h2><div className="sc-actions">
-        <label>Ứng dụng<select value={envApp} disabled={busy || envLoading} onChange={(e) => changeEnvApp(e.target.value)}><option>BE</option><option>FE</option></select></label>
-        <button className="btn btn-ghost" disabled={busy || envLoading || !overview} onClick={loadEnvironment}>{envLoading ? 'Đang nạp…' : 'Nạp cấu hình đã lưu'}</button>
-        <button className="btn btn-ghost" disabled={busy} onClick={() => fileInput.current?.click()}>Nhập file .env</button>
+      <h2>Environment Configuration</h2><div className="sc-actions">
+        <label>Application<select value={envApp} disabled={busy || envLoading} onChange={(e) => changeEnvApp(e.target.value)}><option>BE</option><option>FE</option></select></label>
+        <button className="btn btn-ghost" disabled={busy || envLoading || !overview} onClick={loadEnvironment}>{envLoading ? 'Loading…' : 'Load saved configuration'}</button>
+        <button className="btn btn-ghost" disabled={busy} onClick={() => fileInput.current?.click()}>Import .env file</button>
         <input ref={fileInput} type="file" accept=".env,.txt,text/plain" hidden onChange={importEnvironment} />
-        <button className="btn btn-ghost" disabled={!envText} onClick={() => setShowEnv(!showEnv)}>{showEnv ? 'Ẩn nội dung' : 'Hiện để sửa'}</button>
-        <button className="btn btn-primary" disabled={busy || envLoading || !envText.trim() || !envDirty} onClick={() => submit({ target: envApp, action: 'SaveEnv', env: envText }, 'Lưu cấu hình ' + envApp + ' cho lần deploy tiếp theo?')}>Lưu trên VM</button>
+        <button className="btn btn-ghost" disabled={!envText} onClick={() => setShowEnv(!showEnv)}>{showEnv ? 'Hide values' : 'Show to edit'}</button>
+        <button className="btn btn-primary" disabled={busy || envLoading || !envText.trim() || !envDirty} onClick={() => submit({ target: envApp, action: 'SaveEnv', env: envText }, 'Save configuration for ' + envApp + ' for the next deployment?')}>Save on VM</button>
       </div>
-      <textarea className="sc-env" aria-label={'Cấu hình ' + envApp} autoComplete="off" spellCheck="false" readOnly={!showEnv || busy || envLoading} value={showEnv ? envText : envText ? '•••••• Nội dung cấu hình đang được ẩn ••••••' : ''} onChange={(e) => { setEnvText(e.target.value); setEnvDirty(true) }} placeholder="Nạp cấu hình đã lưu hoặc nhập file .env." />
-      <p className="sc-help">Lưu xong, deploy ở tab Backend/Frontend để áp dụng. Cấu hình chỉ được lưu trên VM. Biến FE VITE_* xuất hiện trong mã trình duyệt; chỉ dùng cho thông tin công khai.</p>
+      <textarea className="sc-env" aria-label={'Configuration for ' + envApp} autoComplete="off" spellCheck="false" readOnly={!showEnv || busy || envLoading} value={showEnv ? envText : envText ? '•••••• Configuration values are hidden ••••••' : ''} onChange={(e) => { setEnvText(e.target.value); setEnvDirty(true) }} placeholder="Load saved configuration or import an .env file." />
+      <p className="sc-help">After saving, deploy from the Backend/Frontend tab to apply changes. Configuration is stored only on the VM. FE VITE_* values are bundled into browser code; use them only for public settings.</p>
     </div>}
 
-    {job && <div className="sc-panel"><h2>Log tác vụ · {names[job.target] || job.target}</h2>
-      <p role="status">{job.status} · {job.message}</p><small>Mã tác vụ: {job.id}</small>
-      <pre className="sc-log" aria-label="Log tác vụ">{job.log || 'Đang chờ log…'}{job.result ? '\n' + JSON.stringify(job.result, null, 2) : ''}</pre>
+    {job && <div className="sc-panel"><h2>Task Log · {names[job.target] || job.target}</h2>
+      <p role="status">{job.status} · {job.message}</p><small>Task ID: {job.id}</small>
+      <pre className="sc-log" aria-label="Task Log">{job.log || 'Waiting for logs…'}{job.result ? '\n' + JSON.stringify(job.result, null, 2) : ''}</pre>
     </div>}
   </section>
 }

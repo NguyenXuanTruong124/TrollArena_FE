@@ -5,6 +5,7 @@ import TopupPage from '@/pages/TopupPage'
 import PaymentSuccessPage from '@/pages/PaymentSuccessPage'
 import PaymentCancelPage from '@/pages/PaymentCancelPage'
 import PaymentHistoryPage from '@/pages/PaymentHistoryPage'
+import ProfilePage from '@/pages/ProfilePage'
 import LoginPage from '@/pages/LoginPage'
 import AdminLayout from '@/admin/AdminLayout'
 import DashboardPage from '@/admin/pages/DashboardPage'
@@ -16,6 +17,7 @@ import MatchesPage from '@/admin/pages/MatchesPage'
 import ServerControlPage from '@/admin/pages/ServerControlPage'
 import AppVersionsPage from '@/admin/pages/AppVersionsPage'
 import MapsPage from '@/admin/pages/MapsPage'
+import GemPackagesPage from '@/admin/pages/GemPackagesPage'
 import ProtectedRoute from '@/components/ProtectedRoute'
 import authService from '@/services/authService'
 import config from '@/utils/config'
@@ -26,7 +28,6 @@ function App() {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // Xử lý tự động đăng nhập khi mở web từ Game qua SSO ticket
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const ticket = params.get('ticket') || params.get('sso_ticket')
@@ -56,21 +57,19 @@ function App() {
 
   return (
     <Routes>
-      {/* Trang Game & Người chơi */}
       <Route path="/" element={<HomePage />} />
       <Route path="/home" element={<HomePage />} />
       <Route path="/topup" element={<TopupPage />} />
       <Route path="/nap-gems" element={<TopupPage />} />
       <Route path="/payment/history" element={<PaymentHistoryPage />} />
       <Route path="/history" element={<PaymentHistoryPage />} />
+      <Route path="/profile" element={<ProfilePage />} />
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Trang kết quả thanh toán PayOS */}
       <Route path="/payment/success" element={<PaymentSuccessPage />} />
       <Route path="/successfulpayment" element={<PaymentSuccessPage />} />
       <Route path="/payment/cancel" element={<PaymentCancelPage />} />
 
-      {/* Admin routes — yêu cầu đăng nhập và đúng quyền admin */}
       <Route
         path="/admin"
         element={
@@ -88,7 +87,7 @@ function App() {
         <Route path="server-control" element={<ServerControlPage />} />
         <Route path="app-versions" element={<AppVersionsPage />} />
         <Route path="maps" element={<MapsPage />} />
-        {/* Catch-all: redirect to dashboard */}
+        <Route path="gem-packages" element={<GemPackagesPage />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
     </Routes>

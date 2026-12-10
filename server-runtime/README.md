@@ -29,7 +29,10 @@ Khi cập nhật gateway gốc của relay trong tương lai, giữ hook SERVER_
 
     VITE_API_BASE_URL=https://api-capstone-mini.kaelvercula.me
 
-Đây là URL công khai, không có thông tin đăng nhập. FE ưu tiên URL được cấu hình rõ ràng, kể cả khi chạy local. Nếu không cấu hình, localhost vẫn dùng BE local như trước.
+Đây là URL công khai, không có thông tin đăng nhập. Production gọi trực tiếp URL này.
+Khi chạy npm run dev, FE gọi /api cùng origin với Vite; Vite chuyển tiếp tới URL này
+(hoặc BE public mặc định nếu để trống), tránh CORS với localhost/127.0.0.1 và các port dev.
+Muốn dùng BE local, đặt DEV_API_TARGET=http://localhost:3000 rồi khởi động lại Vite.
 
 ## API
 
