@@ -35,9 +35,10 @@ Khi cập nhật gateway gốc của relay trong tương lai, giữ hook SERVER_
     VITE_API_BASE_URL=https://api-capstone-mini.kaelvercula.me
 
 Đây là URL công khai, không có thông tin đăng nhập. Production gọi trực tiếp URL này.
-Khi chạy npm run dev, FE gọi /api cùng origin với Vite; Vite chuyển tiếp tới URL này
-(hoặc BE public mặc định nếu để trống), tránh CORS với localhost/127.0.0.1 và các port dev.
-Muốn dùng BE local, đặt DEV_API_TARGET=http://localhost:3000 rồi khởi động lại Vite.
+Trên nhánh fix/local-BE-FE, npm run dev/dev:local chuyển /api tới BE local
+127.0.0.1:3000 (đổi cổng bằng DEV_LOCAL_API_TARGET). Proxy giữ Origin của trình
+duyệt để BE kiểm tra đúng FRONTEND_URL. Muốn dùng BE public trực tiếp, chạy
+npm run dev:vm. Không cài gateway legacy này trên máy dev.
 
 ## API
 
@@ -60,7 +61,11 @@ npm test kiểm tra 401/403, admin, CORS/preflight, giới hạn action/field, l
 
 ## Local FE with the native BE API
 
-Use `npm run dev:vm` and a VM admin account. Login and management now use the
+Use `npm run dev:vm` and a VM admin account when only FE runs locally. If BE also
+runs locally, use `npm run dev:local` and configure `SERVER_MANAGER_REMOTE_*`
+on that local BE as described in the main README. Do not install this legacy
+gateway on the developer laptop or expose the private VM agent.
+Login and management use the
 same BE origin; there is no separate management target. The old
 `DEV_SERVER_MANAGER_API_TARGET` setting is ignored. See the main README for
 local BE testing and the native BE deployment prerequisite.

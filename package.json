@@ -4,8 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --mode local-be",
     "dev:vm": "vite --mode vm",
+    "dev:local": "vite --mode local-be",
     "build": "vite build",
     "lint": "oxlint",
     "test": "node --test tests/*.test.cjs",
