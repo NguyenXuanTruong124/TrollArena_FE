@@ -31,7 +31,7 @@ const serverManagerService = {
         throw new ServerManagerApiError('Server Control is not available on this backend. Deploy the updated BE and try again.')
       }
       if (error.response?.status === 503 && error.response.data?.message === 'Server management agent is unavailable') {
-        throw new ServerManagerApiError('The backend is reachable, but the VM management service is unavailable.')
+        throw new ServerManagerApiError('The backend is reachable, but its local management agent is unavailable. If this BE runs on your laptop, configure SERVER_MANAGER_REMOTE_URL, SERVER_MANAGER_REMOTE_USERNAME and SERVER_MANAGER_REMOTE_PASSWORD in BE .env, then restart BE.')
       }
       if (error.response?.status === 504 && error.response.data?.message === 'Server management agent timed out') {
         throw new ServerManagerApiError('The VM management service timed out. Please try again shortly.')
