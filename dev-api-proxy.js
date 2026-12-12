@@ -2,7 +2,11 @@ const PUBLIC_API = 'https://api-capstone-mini.kaelvercula.me'
 
 // Used by Vite's local development server only; production calls BE directly.
 export function createDevApiProxy(env = {}) {
-  const target = new URL(env.DEV_API_TARGET?.trim() || env.VITE_API_BASE_URL?.trim() || PUBLIC_API)
+  return upstreamProxy(env.DEV_API_TARGET?.trim() || env.VITE_API_BASE_URL?.trim() || PUBLIC_API)
+}
+
+function upstreamProxy(origin) {
+  const target = new URL(origin)
   if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password ||
       target.pathname !== '/' || target.search || target.hash) {
     throw new Error('API target must be an HTTP(S) origin, for example http://localhost:3000')
@@ -19,4 +23,13 @@ export function createDevApiProxy(env = {}) {
       })
     },
   }
+}
+
+// Native BE owns authentication and /api/admin/server-manager alike.
+// Keep one upstream so a local login can never be mixed with another BE's jobs.
+export function createDevApiProxies(env = {}, { vmOnly = false } = {}) {
+  const proxy = vmOnly
+    ? upstreamProxy(env.DEV_VM_API_TARGET?.trim() || PUBLIC_API)
+    : createDevApiProxy(env)
+  return { '/api': proxy }
 }

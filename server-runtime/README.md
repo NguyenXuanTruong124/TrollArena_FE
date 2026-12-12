@@ -1,3 +1,8 @@
+> Legacy compatibility integration. New deployments should use the native
+> `/api/admin/server-manager/*` controller in BE `develop` (`fd12671` or later).
+> Do not install this old gateway interception for a new native-BE deployment.
+> Existing installations can remain during migration; see the main README.
+
 # Kết nối trang Điều khiển server với VM
 
 Trang /admin/server-control chỉ giữ trạng thái hiển thị trong bộ nhớ. Nó dùng phiên đăng nhập của web để gọi /api/admin/server-manager/* tại cùng API base URL với BE. Cấu hình, Git, build, backup, job và log vẫn nằm trên VM.
@@ -52,3 +57,10 @@ CORS của cầu nối được xác nhận qua chính BE. Thêm domain FE vào 
 ## Kiểm tra
 
 npm test kiểm tra 401/403, admin, CORS/preflight, giới hạn action/field, luồng ZIP và cấu hình với backend giả lập. npm run build kiểm tra bundle FE. Với VM thật, kiểm tra request chưa đăng nhập trả 401, tài khoản người chơi trả 403, admin nạp được overview và danh sách nhánh. Build/deploy thực tế có ảnh hưởng dịch vụ, chỉ chạy sau khi đã chọn đúng nhánh và xác nhận trên UI.
+
+## Local FE with the native BE API
+
+Use `npm run dev:vm` and a VM admin account. Login and management now use the
+same BE origin; there is no separate management target. The old
+`DEV_SERVER_MANAGER_API_TARGET` setting is ignored. See the main README for
+local BE testing and the native BE deployment prerequisite.

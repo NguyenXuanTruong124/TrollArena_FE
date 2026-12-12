@@ -16,17 +16,43 @@ The React Compiler is not enabled on this template because of its impact on dev 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
 
 
-## Điều khiển server trong VM
+## Server Control through the native BE API
 
-Chạy local: npm ci, sao chép .env.example thành .env, rồi npm run dev.
-Mở URL Vite hiển thị (localhost hoặc 127.0.0.1 đều dùng được).
-Vite chuyển tiếp /api tới VITE_API_BASE_URL; nếu chưa cấu hình thì dùng BE public
-https://api-capstone-mini.kaelvercula.me. Muốn dùng BE trên máy dev, đặt
-DEV_API_TARGET=http://localhost:3000 trong .env rồi khởi động lại npm run dev.
-DEV_API_TARGET chỉ áp dụng khi chạy local; bản production vẫn dùng VITE_API_BASE_URL.
-Trang điều khiển VM yêu cầu API trên VM đã có server-runtime và tài khoản admin;
-BE local chưa cài phần này vẫn đăng nhập/gọi API thường được nhưng không điều khiển VM.
+This FE branch uses the NestJS API added by BE `fix/api-server` (merged into BE
+`develop` at `fd12671`). All management routes use the **same API origin and
+session as login**. No agent URL or independent management origin is sent by FE.
 
-Trang /admin/server-control có các tab Tổng quan, GameServer, Game Client, Backend, Frontend và .env. Chỉ tài khoản admin được truy cập. FE gọi API trên server; build, cấu hình và log được giữ ở VM.
+For a local FE connected to the existing VM:
 
-Phần server và hướng dẫn cài đặt nằm ở [server-runtime/README.md](server-runtime/README.md). Chạy npm test để kiểm tra quyền truy cập và cầu nối API; npm run build để kiểm tra bản FE.
+```sh
+npm ci
+npm run dev:vm
+```
+
+Open the Vite URL (normally `http://localhost:5173`), sign out of any old local
+session, then sign in with a **VM admin account** and open `/admin/server-control`.
+`dev:vm` sends all APIs to `https://api-capstone-mini.kaelvercula.me`, ignoring
+stale local BE settings. Optional `DEV_VM_API_TARGET` changes that origin.
+
+To test a local BE instead, run `npm run dev` with
+`DEV_API_TARGET=http://localhost:3000`. Login and management will both use that BE.
+That BE needs the new management module and access to its private agent. The old
+`DEV_SERVER_MANAGER_API_TARGET` setting is no longer used, to avoid mixing users
+or sessions from different backends.
+
+Production builds use `VITE_API_BASE_URL` for both login and management.
+Set it to the public BE origin without `/api`, then rebuild FE.
+Never use the FE website URL, agent port 8787 or a private VM IP as the public API.
+
+## BE deployment prerequisite
+
+Merging BE code does not update the VM. Build/deploy the updated BE, confirm
+`/api/admin/server-manager/*` appears in BE Swagger, then migrate the existing
+public gateway from its legacy interception to normal BE forwarding. The old
+VM gateway remains compatible during migration, but a successful public request
+through it alone does not prove the new NestJS controller was deployed.
+See the BE repository's `docs/server-manager-api.md` for deployment/routing steps.
+The `server-runtime` folder in this FE repository is legacy compatibility tooling;
+it is not needed in a new deployment of the native BE API.
+
+Run `npm test` and `npm run build` to verify the FE contract and dev routing.
