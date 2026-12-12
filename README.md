@@ -34,9 +34,23 @@ session, then sign in with a **VM admin account** and open `/admin/server-contro
 `dev:vm` sends all APIs to `https://api-capstone-mini.kaelvercula.me`, ignoring
 stale local BE settings. Optional `DEV_VM_API_TARGET` changes that origin.
 
-To test a local BE instead, run `npm run dev` with
+To run both FE and BE locally while managing the VM, use `npm run dev:local`.
+It sends all APIs to `http://localhost:3000` (optional `DEV_LOCAL_API_TARGET`
+overrides the port). The local BE must use its `fix/local-BE-FE` branch and set
+`SERVER_MANAGER_REMOTE_URL`, `SERVER_MANAGER_REMOTE_USERNAME`, and
+`SERVER_MANAGER_REMOTE_PASSWORD` in its private environment. Use a VM admin
+account for those server-side settings and a local admin account in the browser.
+The two BE JWT secrets/databases can differ. Never put the VM password in FE.
+
+The local BE authenticates the local admin, then makes a separate authenticated
+management request through the public VM BE. Agent 8787 stays private. Other
+business APIs stay on the local BE. Overview displays the remote VM destination;
+build/deploy actions affect that VM even when FE runs on localhost.
+See BE `docs/LOCAL-BE-FE.md` for setup and troubleshooting.
+
+To select another BE normally, run `npm run dev` with
 `DEV_API_TARGET=http://localhost:3000`. Login and management will both use that BE.
-That BE needs the new management module and access to its private agent. The old
+That BE needs a local agent or the optional remote management settings. The old
 `DEV_SERVER_MANAGER_API_TARGET` setting is no longer used, to avoid mixing users
 or sessions from different backends.
 

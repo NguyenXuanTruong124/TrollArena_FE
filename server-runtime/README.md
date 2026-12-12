@@ -60,7 +60,11 @@ npm test kiểm tra 401/403, admin, CORS/preflight, giới hạn action/field, l
 
 ## Local FE with the native BE API
 
-Use `npm run dev:vm` and a VM admin account. Login and management now use the
+Use `npm run dev:vm` and a VM admin account when only FE runs locally. If BE also
+runs locally, use `npm run dev:local` and configure `SERVER_MANAGER_REMOTE_*`
+on that local BE as described in the main README. Do not install this legacy
+gateway on the developer laptop or expose the private VM agent.
+Login and management use the
 same BE origin; there is no separate management target. The old
 `DEV_SERVER_MANAGER_API_TARGET` setting is ignored. See the main README for
 local BE testing and the native BE deployment prerequisite.

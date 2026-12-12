@@ -27,9 +27,12 @@ function upstreamProxy(origin) {
 
 // Native BE owns authentication and /api/admin/server-manager alike.
 // Keep one upstream so a local login can never be mixed with another BE's jobs.
-export function createDevApiProxies(env = {}, { vmOnly = false } = {}) {
+export function createDevApiProxies(env = {}, { vmOnly = false, localOnly = false } = {}) {
+  if (vmOnly && localOnly) throw new Error('Choose either local BE or VM BE mode')
   const proxy = vmOnly
     ? upstreamProxy(env.DEV_VM_API_TARGET?.trim() || PUBLIC_API)
-    : createDevApiProxy(env)
+    : localOnly
+      ? upstreamProxy(env.DEV_LOCAL_API_TARGET?.trim() || 'http://localhost:3000')
+      : createDevApiProxy(env)
   return { '/api': proxy }
 }

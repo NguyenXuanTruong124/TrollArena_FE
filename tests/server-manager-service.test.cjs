@@ -59,3 +59,11 @@ test('an existing BE controller with a missing agent route is not blamed on BE d
   status = 404; body = {message: 'Server management request failed (HTTP 404)'}
   await assert.rejects(manager.overview(), error => error instanceof ApiError && error.message.includes('agent configuration') && !error.message.includes('Deploy the updated BE'))
 })
+
+test('remote VM management failures explain the local BE configuration problem without losing HTTP status', async () => {
+  for (const message of ['Remote VM management is unavailable', 'Remote VM sign-in failed. Check server-side management credentials.', 'The configured VM account requires administrator access.']) {
+    status = message.startsWith('The configured') ? 403 : 503; body = { message }
+    await assert.rejects(manager.overview(), error => error instanceof ApiError && error.message === message && error.response.status === status)
+    await assert.rejects(manager.submit({ target: 'GAME', action: 'Branches' }), error => error instanceof ApiError && error.message === message && error.response.status === status)
+  }
+})

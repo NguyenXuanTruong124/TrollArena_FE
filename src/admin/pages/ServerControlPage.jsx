@@ -206,6 +206,9 @@ export default function ServerControlPage() {
       <div><h1 className="page-title">Server Control</h1><p className="page-subtitle">Build and deploy on the VM · live server status</p></div>
       <button className="btn btn-ghost" onClick={refresh}>Refresh</button>
     </header>
+    {overview?.managementConnection?.mode === 'remote' && <p className="sc-notice" role="status">
+      Your backend is connected to the VM at {overview.managementConnection.target}. Build and deploy actions run on that VM.
+    </p>}
     <nav className="sc-tabs" aria-label="Server management">
       {Object.entries(names).map(([key, name]) => <button key={key} aria-current={tab === key ? 'page' : undefined} onClick={() => setTab(key)}>{name}</button>)}
     </nav>
