@@ -195,9 +195,9 @@ export default function TransactionsPage() {
     <>
       <div className="page-header">
         <div className="page-title-group">
-          <h1 className="page-title">Transaction History</h1>
+          <h1 className="page-title">Transaction Ledger</h1>
           <p className="page-subtitle">
-            Track Gem top-up payments and in-game Shop cosmetic purchases across all players.
+            Cash-in revenue (VND) is recognized only from settled PayOS Gem top-ups. In-game Shop purchases use virtual currency (Coins/Gems) and are excluded from VND revenue.
           </p>
         </div>
         <div className="page-actions">
@@ -224,7 +224,7 @@ export default function TransactionsPage() {
           onClick={() => setActiveTab('payments')}
         >
           <span>💳</span>
-          <span>Gem Top-Up Transactions</span>
+          <span>PayOS Top-Up Ledger (VND)</span>
           <span className="admin-txn-switch-count">{total}</span>
         </button>
         <button
@@ -235,7 +235,7 @@ export default function TransactionsPage() {
           onClick={() => setActiveTab('purchases')}
         >
           <span>🛍️</span>
-          <span>Shop Purchase History</span>
+          <span>In-Game Shop Ledger (Virtual Currency)</span>
           <span className="admin-txn-switch-count">{pTotal}</span>
         </button>
       </div>

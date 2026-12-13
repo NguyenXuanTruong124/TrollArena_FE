@@ -184,39 +184,46 @@ export default function DashboardPage() {
     fetchDashboardData()
   }, [fetchDashboardData])
 
+  const growthVal = analytics.revenue?.growthPercent
+  const monthlyTrend =
+    typeof growthVal === 'number' && !Number.isNaN(growthVal)
+      ? { value: growthVal, isUp: growthVal >= 0 }
+      : null
+
   const statCardsData = [
     {
-      label: "Today's Revenue",
+      label: 'Daily Gross Revenue',
       value: fmtPrice(analytics.revenue?.today),
-      subtitle: `This Month: ${fmtPrice(analytics.revenue?.thisMonth)}`,
+      subtitle: 'Recognized from settled PayOS top-ups today',
       icon: Coins,
       color: 'green',
     },
     {
-      label: "This Month's Revenue",
+      label: 'Monthly Gross Revenue',
       value: fmtPrice(analytics.revenue?.thisMonth),
-      subtitle: `Last Month: ${fmtPrice(analytics.revenue?.lastMonth)}`,
+      subtitle: `Prior month: ${fmtPrice(analytics.revenue?.lastMonth)}`,
+      trend: monthlyTrend,
       icon: TrendUp,
       color: 'amber',
     },
     {
-      label: 'Logins Today',
+      label: 'Daily Active Users (DAU)',
       value: `${(analytics.users?.todayActiveUsers ?? 0).toLocaleString()} players`,
-      subtitle: `${(analytics.users?.monthActiveUsers ?? 0).toLocaleString()} active this month`,
+      subtitle: `${(analytics.users?.monthActiveUsers ?? 0).toLocaleString()} MAU this month`,
       icon: SignIn,
       color: 'purple',
     },
     {
-      label: 'Total Users',
+      label: 'Total Registered Users',
       value: (analytics.users?.totalUsers ?? stats.totalUsers).toLocaleString(),
-      subtitle: `+${analytics.users?.newUsersToday ?? 0} new accounts today`,
+      subtitle: `+${analytics.users?.newUsersToday ?? 0} new registrations today`,
       icon: Users,
       color: 'blue',
     },
     {
       label: 'Recorded Matches',
       value: stats.totalMatches.toLocaleString(),
-      subtitle: 'Total match history',
+      subtitle: 'Total persisted match history',
       icon: GameController,
       color: 'rose',
     },
@@ -282,11 +289,11 @@ export default function DashboardPage() {
       <div className="analytics-trend-card">
         <div className="trend-header">
           <div className="trend-title-group">
-            <h3>Analytics &amp; Trend Chart</h3>
+            <h3>Financial &amp; Activity Trend</h3>
             <p>
-              {timeframe === 'day' && 'Detailed data for the last 14 days'}
-              {timeframe === 'month' && `12-month data in ${analytics.currentYear || new Date().getFullYear()}`}
-              {timeframe === 'year' && 'Yearly growth data'}
+              {timeframe === 'day' && 'Rolling 14-day performance (settled PayOS top-ups only)'}
+              {timeframe === 'month' && `Monthly breakdown for FY ${analytics.currentYear || new Date().getFullYear()} (settled PayOS top-ups only)`}
+              {timeframe === 'year' && 'Annual performance from first active fiscal year'}
             </p>
           </div>
 
@@ -308,7 +315,7 @@ export default function DashboardPage() {
                 className={`trend-pill-btn ${timeframe === 'year' ? 'active' : ''}`}
                 onClick={() => setTimeframe('year')}
               >
-                📈 Yearly
+                📈 Annual
               </button>
             </div>
 
@@ -317,13 +324,13 @@ export default function DashboardPage() {
                 className={`trend-pill-btn ${metricType === 'revenue' ? 'active revenue' : ''}`}
                 onClick={() => setMetricType('revenue')}
               >
-                💰 Revenue (VND)
+                💰 Gross Revenue (VND)
               </button>
               <button
                 className={`trend-pill-btn ${metricType === 'logins' ? 'active logins' : ''}`}
                 onClick={() => setMetricType('logins')}
               >
-                👥 Logins
+                👥 Active Users
               </button>
             </div>
           </div>
@@ -399,27 +406,56 @@ export default function DashboardPage() {
 
         <div className="trend-summary-grid">
           <div className="trend-summary-box">
-            <span className="trend-summary-box-label">Period Total ({chartDataset.length} intervals)</span>
+            <span className="trend-summary-box-label">
+              {isRevenue ? 'Period Recognized Revenue' : 'Period Active Users'} (
+              {chartDataset.length}{' '}
+              {timeframe === 'day'
+                ? 'Days'
+                : timeframe === 'month'
+                  ? 'Months'
+                  : chartDataset.length === 1
+                    ? 'Year'
+                    : 'Years'}
+              )
+            </span>
             <span className="trend-summary-box-value" style={{ color: isRevenue ? 'var(--success)' : 'var(--secondary)' }}>
-              {isRevenue ? fmtPrice(totalVal) : `${totalVal.toLocaleString()} logins`}
+              {isRevenue ? fmtPrice(totalVal) : `${totalVal.toLocaleString()} active users`}
             </span>
             <span className="trend-summary-box-sub">
-              {timeframe === 'day' ? 'Last 14 days' : timeframe === 'month' ? '12 months this year' : 'By year'}
+              {timeframe === 'day'
+                ? 'Rolling 14-day window'
+                : timeframe === 'month'
+                  ? `FY ${analytics.currentYear || new Date().getFullYear()} (Jan–Dec)`
+                  : 'From launch year to present'}
             </span>
           </div>
 
           <div className="trend-summary-box">
-            <span className="trend-summary-box-label">Interval Average</span>
+            <span className="trend-summary-box-label">
+              {isRevenue
+                ? timeframe === 'day'
+                  ? 'Average Daily Revenue'
+                  : timeframe === 'month'
+                    ? 'Average Monthly Revenue'
+                    : 'Average Annual Revenue'
+                : timeframe === 'day'
+                  ? 'Average Daily Active Users'
+                  : timeframe === 'month'
+                    ? 'Average Monthly Active Users'
+                    : 'Average Annual Active Users'}
+            </span>
             <span className="trend-summary-box-value">
-              {isRevenue ? fmtPrice(avgVal) : `${avgVal.toLocaleString()} players/interval`}
+              {isRevenue
+                ? fmtPrice(avgVal)
+                : `${avgVal.toLocaleString()} players / ${timeframe === 'day' ? 'day' : timeframe === 'month' ? 'month' : 'year'}`}
             </span>
             <span className="trend-summary-box-sub">
-              {timeframe === 'day' ? 'Per day' : timeframe === 'month' ? 'Per month' : 'Per year'}
+              {isRevenue ? 'Settled PayOS top-ups only' : 'Unique signed-in accounts'}
             </span>
           </div>
 
           <div className="trend-summary-box">
-            <span className="trend-summary-box-label">Peak Period</span>
+            <span className="trend-summary-box-label">Peak Reporting Period</span>
             <span className="trend-summary-box-value font-bold" style={{ color: 'var(--warning)' }}>
               {peakItem ? (isRevenue ? fmtPrice(peakItem.revenue) : `${peakItem.logins.toLocaleString()} players`) : '—'}
             </span>
@@ -429,12 +465,12 @@ export default function DashboardPage() {
           </div>
 
           <div className="trend-summary-box">
-            <span className="trend-summary-box-label">All-Time Revenue</span>
+            <span className="trend-summary-box-label">Cumulative Recognized Revenue</span>
             <span className="trend-summary-box-value font-bold text-success">
               {fmtPrice(analytics.revenue?.total)}
             </span>
             <span className="trend-summary-box-sub">
-              {analytics.revenue?.totalTransactions || stats.totalPayments} completed transactions
+              {analytics.revenue?.totalTransactions ?? 0} settled PayOS orders (excludes pending/cancelled)
             </span>
           </div>
         </div>
