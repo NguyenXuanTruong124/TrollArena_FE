@@ -69,3 +69,161 @@
 .txn-detail-val.mono {
   font-family: var(--mono);
 }
+
+
+/* ── Main Switcher Tabs (Top-Ups / Shop Purchases) ── */
+.admin-txn-switcher {
+  display: inline-flex;
+  gap: 8px;
+  padding: 5px;
+  margin-bottom: 18px;
+  background: var(--surface-2, rgba(255, 255, 255, 0.03));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+
+.admin-txn-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  font-family: inherit;
+}
+
+.admin-txn-switch-btn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.admin-txn-switch-btn.active {
+  background: rgba(99, 102, 241, 0.16);
+  border-color: rgba(99, 102, 241, 0.4);
+  color: var(--text);
+}
+
+.admin-txn-switch-count {
+  padding: 1px 7px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--mono);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+}
+
+.admin-txn-switch-btn.active .admin-txn-switch-count {
+  background: rgba(99, 102, 241, 0.35);
+  color: #fff;
+}
+
+/* Sortable column header */
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sortable-th:hover {
+  color: var(--text);
+}
+
+.sortable-th-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* Clickable user cell to filter */
+.txn-user-filter-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+}
+
+.txn-user-filter-btn:hover {
+  text-decoration: underline;
+}
+
+.txn-user-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(99, 102, 241, 0.4);
+  color: var(--text);
+}
+
+.txn-chip-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 0;
+}
+
+.txn-chip-clear:hover {
+  color: var(--error);
+}
+
+.txn-purchase-item-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.txn-item-code {
+  font-size: 11.5px;
+  font-family: var(--mono);
+  color: var(--text-dim);
+}
+
+.txn-price-coins {
+  font-weight: 700;
+  color: #facc15;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.txn-price-gems {
+  font-weight: 700;
+  color: #38bdf8;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.txn-purchase-items-box {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.txn-purchase-modal-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+}

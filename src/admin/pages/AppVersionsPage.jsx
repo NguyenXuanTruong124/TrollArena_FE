@@ -1,14 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Plus, PencilSimple, Trash, X, ArrowClockwise, WarningCircle, LinkSimple, CheckCircle, DeviceMobile } from '@phosphor-icons/react'
+import { Plus, PencilSimple, Trash, X, ArrowClockwise, WarningCircle, LinkSimple, Desktop } from '@phosphor-icons/react'
 import { appVersionService } from '@/services'
 import { useToastContext } from '@/context/ToastContext'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import './AppVersionsPage.css'
 
 const PLATFORMS = [
-  { value: 'all', label: 'All Platforms', icon: '🌐' },
-  { value: 'android', label: 'Android', icon: '🤖' },
-  { value: 'ios', label: 'iOS', icon: '🍎' },
-  { value: 'windows', label: 'Windows', icon: '💻' },
+  { value: 'windows', label: 'Windows (PC)', icon: '💻' },
 ]
 
 function StatusBadge({ status }) {
@@ -28,10 +26,10 @@ function StatusBadge({ status }) {
 
 function PlatformBadge({ platform }) {
   const p = platform?.toLowerCase()
-  if (p === 'android') return <span className="badge badge-success">🤖 Android</span>
-  if (p === 'ios') return <span className="badge badge-info">🍎 iOS</span>
-  if (p === 'windows') return <span className="badge badge-purple">💻 Windows</span>
-  return <span className="badge badge-muted">🌐 {platform || 'all'}</span>
+  if (!p || p === 'windows' || p === 'all') {
+    return <span className="badge badge-purple">💻 Windows (PC)</span>
+  }
+  return <span className="badge badge-muted">💻 {platform}</span>
 }
 
 export default function AppVersionsPage() {
@@ -43,22 +41,17 @@ export default function AppVersionsPage() {
   const [loading, setLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState(null)
 
-  // Filters
-  const [componentFilter, setComponentFilter] = useState('all')
-  const [platformFilter, setPlatformFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
 
-  // Modals
   const [showModal, setShowModal] = useState(false)
   const [editItem, setEditItem] = useState(null)
   const [deleteItem, setDeleteItem] = useState(null)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
 
-  // Form state
   const [form, setForm] = useState({
     component: 'client',
-    platform: 'all',
+    platform: 'windows',
     versionCode: '',
     isMandatoryUpdate: true,
     downloadUrl: '',
@@ -73,8 +66,6 @@ export default function AppVersionsPage() {
       const res = await appVersionService.getAppVersions({
         page,
         limit: 20,
-        component: componentFilter,
-        platform: platformFilter,
         status: statusFilter,
       })
 
@@ -93,11 +84,11 @@ export default function AppVersionsPage() {
       console.error('Error loading app versions:', err.message)
       setVersions([])
       setTotal(0)
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load app versions. Please try again.'))
     } finally {
       setLoading(false)
     }
-  }, [page, componentFilter, platformFilter, statusFilter])
+  }, [page, statusFilter])
 
   useEffect(() => {
     fetchVersions()
@@ -106,7 +97,7 @@ export default function AppVersionsPage() {
   function openAdd() {
     setForm({
       component: 'client',
-      platform: 'all',
+      platform: 'windows',
       versionCode: '',
       isMandatoryUpdate: true,
       downloadUrl: '',
@@ -120,7 +111,7 @@ export default function AppVersionsPage() {
   function openEdit(v) {
     setForm({
       component: v.component || 'client',
-      platform: v.platform || 'all',
+      platform: 'windows',
       versionCode: v.versionCode || v.version_code || '',
       isMandatoryUpdate: v.isMandatoryUpdate !== undefined ? v.isMandatoryUpdate : v.is_mandatory_update,
       downloadUrl: v.downloadUrl || v.download_url || '',
@@ -165,7 +156,7 @@ export default function AppVersionsPage() {
       setShowModal(false)
       fetchVersions()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to save version')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to save version. Please try again.'))
     } finally {
       setSaving(false)
     }
@@ -180,7 +171,7 @@ export default function AppVersionsPage() {
       setDeleteItem(null)
       fetchVersions()
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to delete version')
+      toast.error(getFriendlyErrorMessage(err, 'Failed to delete version. Please try again.'))
     } finally {
       setDeleting(false)
     }
@@ -211,7 +202,6 @@ export default function AppVersionsPage() {
       )}
 
       <div className="table-container">
-        {/* Toolbar */}
         <div className="table-toolbar" style={{ flexWrap: 'wrap', gap: 12 }}>
           <div className="table-toolbar-left">
             <span className="table-title">Version List</span>
@@ -219,31 +209,6 @@ export default function AppVersionsPage() {
           </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginLeft: 'auto' }}>
-            <select
-              className="form-select"
-              style={{ width: 'auto', minWidth: 130 }}
-              value={componentFilter}
-              onChange={e => { setComponentFilter(e.target.value); setPage(1) }}
-            >
-              <option value="all">All Components</option>
-              <option value="client">Client</option>
-              <option value="launcher">Launcher</option>
-              <option value="server">Server</option>
-            </select>
-
-            <select
-              className="form-select"
-              style={{ width: 'auto', minWidth: 130 }}
-              value={platformFilter}
-              onChange={e => { setPlatformFilter(e.target.value); setPage(1) }}
-            >
-              <option value="all">All Platforms</option>
-              <option value="all">🌐 All</option>
-              <option value="android">🤖 Android</option>
-              <option value="ios">🍎 iOS</option>
-              <option value="windows">💻 Windows</option>
-            </select>
-
             <select
               className="form-select"
               style={{ width: 'auto', minWidth: 130 }}
@@ -257,7 +222,6 @@ export default function AppVersionsPage() {
           </div>
         </div>
 
-        {/* Table */}
         <div className="table-scroll table-fixed" style={{ minHeight: 565 }}>
           <table className="admin-table">
             <thead>
@@ -284,7 +248,7 @@ export default function AppVersionsPage() {
               ) : versions.length === 0 ? (
                 <tr>
                   <td colSpan={9} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
-                    <DeviceMobile size={36} style={{ opacity: 0.4, marginBottom: 8 }} />
+                    <Desktop size={36} style={{ opacity: 0.4, marginBottom: 8 }} />
                     <div>No app versions found.</div>
                   </td>
                 </tr>
@@ -379,7 +343,6 @@ export default function AppVersionsPage() {
           </table>
         </div>
 
-        {/* Pagination bar */}
         {totalPages > 1 && (
           <div className="pagination-bar">
             <span className="pagination-info">
@@ -405,7 +368,6 @@ export default function AppVersionsPage() {
         )}
       </div>
 
-      {/* Add / Edit Modal */}
       {showModal && (
         <div className="modal-overlay" onClick={() => !saving && setShowModal(false)}>
           <div className="modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
@@ -425,8 +387,6 @@ export default function AppVersionsPage() {
                     onChange={e => setForm(f => ({ ...f, component: e.target.value }))}
                   >
                     <option value="client">Client</option>
-                    <option value="launcher">Launcher</option>
-                    <option value="server">Server</option>
                   </select>
                 </div>
                 <div className="form-group">
@@ -473,7 +433,7 @@ export default function AppVersionsPage() {
                 <label className="form-label">Download URL</label>
                 <input
                   className="form-input"
-                  placeholder="https://storage.trollarena.com/builds/v1.0.1.apk"
+                  placeholder="https://drive.google.com/file/d/.../view?usp=sharing"
                   value={form.downloadUrl}
                   onChange={e => setForm(f => ({ ...f, downloadUrl: e.target.value }))}
                   style={{ fontFamily: 'var(--mono)' }}
@@ -502,7 +462,7 @@ export default function AppVersionsPage() {
                 <textarea
                   className="form-textarea"
                   rows={3}
-                  placeholder="e.g. Added Ancient Arena map, fixed connection issues..."
+                  placeholder="e.g. Initial PC release, improved map lighting, fixed connection issues..."
                   value={form.releaseNotes}
                   onChange={e => setForm(f => ({ ...f, releaseNotes: e.target.value }))}
                 />
@@ -520,7 +480,6 @@ export default function AppVersionsPage() {
         </div>
       )}
 
-      {/* Delete Confirm */}
       {deleteItem && (
         <div className="modal-overlay" onClick={() => !deleting && setDeleteItem(null)}>
           <div className="modal" style={{ maxWidth: 420 }} onClick={e => e.stopPropagation()} role="dialog">

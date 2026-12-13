@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { getFriendlyErrorMessage } from '@/utils/helpers'
 import {
   MagnifyingGlass,
   Eye,
@@ -35,7 +36,7 @@ export default function MatchesPage() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [sortOrder, setSortOrder] = useState('desc') // 'desc' (Newest first) | 'asc' (Oldest first)
+  const [sortOrder, setSortOrder] = useState('desc')
   const [page, setPage] = useState(1)
   const [matches, setMatches] = useState([])
   const [total, setTotal] = useState(0)
@@ -77,7 +78,7 @@ export default function MatchesPage() {
       setMatches([])
       setTotal(0)
       setTotalPages(1)
-      setErrorMsg(err.response?.data?.message || err.message || 'Cannot connect to server.')
+      setErrorMsg(getFriendlyErrorMessage(err, 'Unable to load match history. Please try again.'))
     } finally {
       setLoading(false)
     }
@@ -87,17 +88,15 @@ export default function MatchesPage() {
     fetchMatches()
   }, [fetchMatches])
 
-  // Helper tìm winner
   const getWinner = (match) => {
     if (match.status !== 'completed' || !match.match_players?.length) return null
     const top = [...match.match_players].sort((a, b) => (b.score || 0) - (a.score || 0))[0]
     return top?.users?.display_name || top?.users?.username || null
   }
 
-  // Tính thời lượng trận
   const calcDuration = (start, end) => {
     if (!start) return '—'
-    if (!end) return null // Đang live
+    if (!end) return null
     const diff = Math.floor((new Date(end) - new Date(start)) / 1000)
     if (diff < 0) return '—'
     const m = Math.floor(diff / 60)
@@ -105,7 +104,6 @@ export default function MatchesPage() {
     return `${m}:${String(s).padStart(2, '0')}`
   }
 
-  // Định dạng ngày giờ chi tiết & thời gian tương đối
   const formatDateTime = (dateStr) => {
     if (!dateStr) return { date: '—', time: '—', relative: '' }
     const d = new Date(dateStr)
@@ -203,8 +201,6 @@ export default function MatchesPage() {
             <div className="tabs">
               {[
                 ['all', 'All'],
-                ['playing', 'Playing'],
-                ['completed', 'Completed'],
               ].map(([v, l]) => (
                 <button
                   key={v}
@@ -229,7 +225,6 @@ export default function MatchesPage() {
                 <th>Map</th>
                 <th>Mode</th>
                 <th>Players</th>
-                <th>Server</th>
                 <th>Duration</th>
                 <th>Winner</th>
                 <th>Status</th>
@@ -253,14 +248,14 @@ export default function MatchesPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', height: 520, color: 'var(--text-muted)' }}>
+                  <td colSpan={9} style={{ textAlign: 'center', height: 520, color: 'var(--text-muted)' }}>
                     <ArrowClockwise size={20} className="spin" style={{ marginRight: 8, verticalAlign: 'middle' }} />
                     Loading match list...
                   </td>
                 </tr>
               ) : matches.length === 0 ? (
                 <tr>
-                  <td colSpan={10} style={{ textAlign: 'center', height: 520, color: 'var(--text-dim)' }}>
+                  <td colSpan={9} style={{ textAlign: 'center', height: 520, color: 'var(--text-dim)' }}>
                     No matches found
                   </td>
                 </tr>
@@ -292,9 +287,6 @@ export default function MatchesPage() {
                               />
                             </div>
                           </div>
-                        </td>
-                        <td style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
-                          {m.game_servers?.ip_address ? `${m.game_servers.ip_address}:${m.game_servers.port}` : '—'}
                         </td>
                         <td style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--text-muted)' }}>
                           {duration || (m.status === 'playing' ? (
@@ -341,7 +333,7 @@ export default function MatchesPage() {
                   })}
                   {Array.from({ length: Math.max(0, PAGE_SIZE - matches.length) }).map((_, i) => (
                     <tr key={`filler-${i}`} className="filler-row" aria-hidden="true" style={{ height: 53 }}>
-                      <td colSpan={10} style={{ borderBottom: '1px solid var(--divider)', pointerEvents: 'none', userSelect: 'none' }}>
+                      <td colSpan={9} style={{ borderBottom: '1px solid var(--divider)', pointerEvents: 'none', userSelect: 'none' }}>
                         &nbsp;
                       </td>
                     </tr>
@@ -377,7 +369,6 @@ export default function MatchesPage() {
         </div>
       </div>
 
-      {/* Match Detail Modal */}
       {selected && (
         <div
           className="modal-overlay"
@@ -403,12 +394,6 @@ export default function MatchesPage() {
                 <div className="match-detail-item">
                   <div className="match-detail-label">Map</div>
                   <div className="match-detail-val">{selected.maps?.name || '—'}</div>
-                </div>
-                <div className="match-detail-item">
-                  <div className="match-detail-label">Server</div>
-                  <div className="match-detail-val">
-                    {selected.game_servers?.ip_address ? `${selected.game_servers.ip_address}:${selected.game_servers.port}` : '—'}
-                  </div>
                 </div>
                 <div className="match-detail-item">
                   <div className="match-detail-label">Game Mode</div>

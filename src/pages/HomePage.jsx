@@ -1,11 +1,59 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Navbar from '@/components/Navbar'
+import appVersionService from '@/services/appVersionService'
 import './HomePage.css'
 
+const getSafeExternalUrl = (rawUrl) => {
+  if (typeof rawUrl !== 'string') return ''
+  const trimmed = rawUrl.trim()
+  if (!/^https?:\/\//i.test(trimmed)) return ''
+  return trimmed
+}
+
 export default function HomePage() {
-  const [activeArsenalTab, setActiveArsenalTab] = useState('all') // 'all' | 'traps' | 'weapons'
-  const [activeMapTab, setActiveMapTab] = useState('frozen') // 'frozen' | 'lava'
+  const [activeArsenalTab, setActiveArsenalTab] = useState('all')
+  const [activeMapTab, setActiveMapTab] = useState('frozen')
+  const [clientRelease, setClientRelease] = useState(null)
+  const [isLoadingRelease, setIsLoadingRelease] = useState(true)
+
+  useEffect(() => {
+    let isMounted = true
+
+    const fetchLatestClientRelease = async () => {
+      try {
+        const res = await appVersionService.checkUpdate({
+          component: 'client',
+          platform: 'windows',
+        })
+        if (!isMounted) return
+
+        const safeUrl = getSafeExternalUrl(res?.downloadUrl)
+        if (safeUrl) {
+          setClientRelease({
+            version: res?.latestVersion || '',
+            downloadUrl: safeUrl,
+            releaseNotes: res?.releaseNotes?.trim() || '',
+          })
+        } else {
+          setClientRelease(null)
+        }
+      } catch {
+        if (isMounted) {
+          setClientRelease(null)
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoadingRelease(false)
+        }
+      }
+    }
+
+    fetchLatestClientRelease()
+    return () => {
+      isMounted = false
+    }
+  }, [])
 
   const scrollToSection = (id) => {
     const element = document.getElementById(id)
@@ -14,13 +62,11 @@ export default function HomePage() {
     }
   }
 
-  // Arsenal Data
   const traps = [
     {
       id: 'snow-trap',
       name: 'Snow Trap',
       category: 'Trap',
-      icon: '❄️',
       color: '#38bdf8',
       desc: 'Placed secretly on the ground; opponents who step on it become stunned and suffer burst damage.',
       badge: 'Ground Hazard',
@@ -29,19 +75,9 @@ export default function HomePage() {
       id: 'banana-peel',
       name: 'Banana Peel',
       category: 'Trap',
-      icon: '🍌',
       color: '#facc15',
       desc: 'Placed on a path; causes trailing opponents to slip, fall, and lose their momentum and balance.',
       badge: 'Slippery Trap',
-    },
-    {
-      id: 'fake-gift',
-      name: 'Fake Gift',
-      category: 'Trap',
-      icon: '🎁',
-      color: '#f43f5e',
-      desc: 'A trapped gift box that detonates in a sudden explosion when an opponent approaches or interacts with it.',
-      badge: 'Explosive Ambush',
     },
   ]
 
@@ -50,7 +86,6 @@ export default function HomePage() {
       id: 'ice-gun',
       name: 'Ice Gun',
       category: 'Weapon',
-      icon: '🔫',
       color: '#06b6d4',
       desc: 'Fires ice projectiles that create frosty barriers, deal damage, and slow down opponents.',
       badge: 'Crowd Control',
@@ -59,7 +94,6 @@ export default function HomePage() {
       id: 'flamethrower',
       name: 'Flamethrower',
       category: 'Weapon',
-      icon: '🔥',
       color: '#f97316',
       desc: 'Emits a wide-range flame cone that burns opponents over time and continuously drains their HP.',
       badge: 'Area Damage',
@@ -68,7 +102,6 @@ export default function HomePage() {
       id: 'christmas-bomb',
       name: 'Christmas Bomb',
       category: 'Weapon',
-      icon: '💣',
       color: '#ef4444',
       desc: 'Thrown to create a large-scale festive explosion that blasts and hinders nearby opponents.',
       badge: 'Burst Explosive',
@@ -77,7 +110,6 @@ export default function HomePage() {
       id: 'boxing-glove',
       name: 'Boxing Glove',
       category: 'Weapon',
-      icon: '🥊',
       color: '#ec4899',
       desc: 'A spring-loaded melee punch that knocks opponents backward across the map.',
       badge: 'Melee Knockback',
@@ -86,7 +118,6 @@ export default function HomePage() {
       id: 'thunder',
       name: 'Thunder Strike',
       category: 'Tool',
-      icon: '⚡',
       color: '#eab308',
       desc: 'Summons a lightning strike that hits all players across the entire map, causing them to lose HP.',
       badge: 'Global Attack',
@@ -95,7 +126,6 @@ export default function HomePage() {
       id: 'magnet',
       name: 'Gift Magnet',
       category: 'Tool',
-      icon: '🧲',
       color: '#a855f7',
       desc: 'Generates a magnetic field attracting all nearby scattered gifts straight into your inventory from afar.',
       badge: 'Utility Pull',
@@ -104,7 +134,6 @@ export default function HomePage() {
       id: 'speed-up',
       name: 'Speed Up',
       category: 'Tool',
-      icon: '👟',
       color: '#10b981',
       desc: 'Provides a temporary surge in movement and sprinting speed to outrun pursuers.',
       badge: 'Mobility Buff',
@@ -113,7 +142,6 @@ export default function HomePage() {
       id: 'shield',
       name: 'Protective Shield',
       category: 'Tool',
-      icon: '🛡️',
       color: '#6366f1',
       desc: 'Deploys an invulnerability barrier shielding you from incoming hostile attacks and traps.',
       badge: 'Defense Barrier',
@@ -131,9 +159,6 @@ export default function HomePage() {
     <div className="home-page">
       <Navbar />
 
-      {/* ─────────────────────────────────────────────────────────────
-          1. Hero Section (Priority 1 – Mandatory)
-      ───────────────────────────────────────────────────────────── */}
       <section className="home-hero">
         <div className="hero-glow-1" />
         <div className="hero-glow-2" />
@@ -176,7 +201,6 @@ export default function HomePage() {
             </button>
           </div>
 
-          {/* Quick Specifications Pill Bar */}
           <div className="hero-stats">
             <div className="stat-card">
               <div className="stat-number">2 – 4</div>
@@ -201,9 +225,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          2. About the Game (Priority 2 – Mandatory)
-      ───────────────────────────────────────────────────────────── */}
       <section id="about" className="home-section about-section">
         <div className="section-container">
           <div className="section-header">
@@ -215,7 +236,6 @@ export default function HomePage() {
           </div>
 
           <div className="about-grid">
-            {/* Story Card */}
             <div className="story-card">
               <div className="story-badge">❄️ STORY &amp; SETTING</div>
               <h3 className="story-title">The Blizzard on Christmas Eve</h3>
@@ -254,7 +274,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Game Specifications Matrix */}
             <div className="specs-card">
               <div className="specs-header">
                 <span className="specs-badge">⚙️ GAME SPECIFICATIONS</span>
@@ -296,9 +315,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          3. Gameplay Features (Priority 3 – Mandatory)
-      ───────────────────────────────────────────────────────────── */}
       <section id="gameplay" className="home-section gameplay-section">
         <div className="section-container">
           <div className="section-header">
@@ -309,7 +325,6 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Game Modes */}
           <div className="modes-grid">
             <div className="mode-card ffa-mode">
               <div className="mode-header">
@@ -346,7 +361,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Core Mechanics */}
           <div className="mechanics-wrap">
             <h3 className="sub-heading">Key Core Mechanics</h3>
             <div className="mechanics-grid">
@@ -387,9 +401,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          4. Maps (Priority 4 – Highly Recommended)
-      ───────────────────────────────────────────────────────────── */}
       <section id="maps" className="home-section maps-section">
         <div className="section-container">
           <div className="section-header">
@@ -400,7 +411,6 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Map Tabs */}
           <div className="map-tabs">
             <button
               type="button"
@@ -418,7 +428,6 @@ export default function HomePage() {
             </button>
           </div>
 
-          {/* Main Map View */}
           {activeMapTab === 'frozen' ? (
             <div className="map-detail-card">
               <div className="map-banner frozen-banner">
@@ -496,9 +505,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          5. Traps and Weapons (Priority 5 – Recommended)
-      ───────────────────────────────────────────────────────────── */}
       <section id="arsenal" className="home-section arsenal-section">
         <div className="section-container">
           <div className="section-header">
@@ -510,7 +516,6 @@ export default function HomePage() {
             </p>
           </div>
 
-          {/* Filter Tabs */}
           <div className="arsenal-filter">
             <button
               type="button"
@@ -524,30 +529,37 @@ export default function HomePage() {
               className={`filter-btn ${activeArsenalTab === 'traps' ? 'active' : ''}`}
               onClick={() => setActiveArsenalTab('traps')}
             >
-              🪤 Traps ({traps.length})
+              Traps ({traps.length})
             </button>
             <button
               type="button"
               className={`filter-btn ${activeArsenalTab === 'weapons' ? 'active' : ''}`}
               onClick={() => setActiveArsenalTab('weapons')}
             >
-              ⚔️ Weapons &amp; Tools ({weapons.length})
+              Weapons &amp; Tools ({weapons.length})
             </button>
           </div>
 
-          {/* Arsenal Cards Grid */}
           <div className="arsenal-grid">
             {displayedArsenal.map((item) => (
-              <div key={item.id} className="arsenal-card">
+              <div
+                key={item.id}
+                className="arsenal-card"
+                style={{ '--item-accent': item.color }}
+              >
                 <div className="arsenal-card-top">
-                  <div className="item-icon-circle" style={{ borderColor: item.color, boxShadow: `0 0 20px ${item.color}33` }}>
-                    <span className="item-icon">{item.icon}</span>
-                  </div>
-                  <span className="item-badge" style={{ color: item.color, background: `${item.color}18`, borderColor: `${item.color}40` }}>
+                  <h3 className="item-title">{item.name}</h3>
+                  <span
+                    className="item-badge"
+                    style={{
+                      color: item.color,
+                      background: `${item.color}18`,
+                      borderColor: `${item.color}40`,
+                    }}
+                  >
                     {item.badge}
                   </span>
                 </div>
-                <h3 className="item-title">{item.name}</h3>
                 <span className="item-category-label">{item.category} • Press Q or E</span>
                 <p className="item-desc">{item.desc}</p>
               </div>
@@ -556,9 +568,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          IMAGE RECREATION: Official Gems Top-Up Banner (Translated to English)
-      ───────────────────────────────────────────────────────────── */}
       <section className="home-section topup-cta-section">
         <div className="section-container">
           <div className="topup-cta-box">
@@ -570,7 +579,6 @@ export default function HomePage() {
                 Gems are credited directly to your character's in-game wallet within seconds of completed transaction.
               </p>
 
-              {/* 3 Steps matching the image */}
               <div className="cta-steps-mini">
                 <div className="mini-step">
                   <span className="mini-num">1</span>
@@ -588,7 +596,6 @@ export default function HomePage() {
                 </div>
               </div>
 
-              {/* CTA Action Buttons matching the image */}
               <div className="cta-btn-wrap">
                 <Link to="/topup" className="cta-action-btn">
                   <span>🚀 Top Up Gems Now</span>
@@ -603,9 +610,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          6. How to Play + Controls & Match Loop (Priority 6 – Mandatory)
-      ───────────────────────────────────────────────────────────── */}
       <section id="how-to-play" className="home-section controls-section">
         <div className="section-container">
           <div className="section-header">
@@ -617,7 +621,6 @@ export default function HomePage() {
           </div>
 
           <div className="controls-grid">
-            {/* Keyboard / Controls Card */}
             <div className="controls-card">
               <h3 className="controls-card-title">⌨️ PC Controls (Keyboard &amp; Mouse)</h3>
               <div className="keys-list">
@@ -661,7 +664,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Match Loop: 5 Basic Steps */}
             <div className="loop-card">
               <h3 className="controls-card-title">🔄 Match Loop (5 Basic Steps)</h3>
               <div className="loop-steps">
@@ -710,9 +712,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          7. Shop & Customization (Priority 7)
-      ───────────────────────────────────────────────────────────── */}
       <section id="shop" className="home-section shop-section">
         <div className="section-container">
           <div className="section-header">
@@ -749,7 +748,6 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Fair Play Commitment Banner */}
           <div className="fair-play-box">
             <div className="fair-play-icon">⚖️</div>
             <div className="fair-play-content">
@@ -763,9 +761,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          8. Rewards & Currency (Priority 8 – Additional Section)
-      ───────────────────────────────────────────────────────────── */}
       <section id="currency" className="home-section currency-section">
         <div className="section-container">
           <div className="section-header">
@@ -777,7 +772,6 @@ export default function HomePage() {
           </div>
 
           <div className="currency-grid">
-            {/* Gold Coins */}
             <div className="currency-card gold-card">
               <div className="currency-card-top">
                 <span className="currency-symbol">🪙</span>
@@ -795,7 +789,6 @@ export default function HomePage() {
               </ul>
             </div>
 
-            {/* Gems */}
             <div className="currency-card gems-card">
               <div className="currency-card-top">
                 <span className="currency-symbol">💎</span>
@@ -820,9 +813,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          Download Game for PC (CTA Section)
-      ───────────────────────────────────────────────────────────── */}
       <section id="download" className="home-section download-cta-section">
         <div className="section-container">
           <div className="download-cta-card">
@@ -833,26 +823,58 @@ export default function HomePage() {
             </p>
 
             <div className="download-btn-group">
-              <a
-                href="/#download"
-                onClick={(e) => {
-                  e.preventDefault()
-                  alert('Thank you for your interest! The PC Client Launcher is currently in closed beta test.')
-                }}
-                className="btn-download-main"
-              >
-                <span className="btn-icon">📥</span>
-                <div>
-                  <div className="btn-main-text">Download Game for PC</div>
-                  <div className="btn-sub-text">Windows 10 / 11 64-bit • Direct3D 12</div>
-                </div>
-              </a>
+              {clientRelease?.downloadUrl ? (
+                <a
+                  href={clientRelease.downloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-download-main"
+                >
+                  <span className="btn-icon">📥</span>
+                  <div>
+                    <div className="btn-main-text">Download Game for PC</div>
+                    <div className="btn-sub-text">
+                      {clientRelease.version ? `v${clientRelease.version} • ` : ''}
+                      Windows 10 / 11 64-bit • Direct3D 12
+                    </div>
+                  </div>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    alert(
+                      isLoadingRelease
+                        ? 'Checking for the latest PC Client release. Please try again in a moment.'
+                        : 'The PC Client download is currently unavailable. Please check back later.'
+                    )
+                  }
+                  className="btn-download-main btn-download-unavailable"
+                >
+                  <span className="btn-icon">📥</span>
+                  <div>
+                    <div className="btn-main-text">
+                      {isLoadingRelease ? 'Checking Latest Build...' : 'Download Game for PC'}
+                    </div>
+                    <div className="btn-sub-text">Windows 10 / 11 64-bit • Direct3D 12</div>
+                  </div>
+                </button>
+              )}
 
               <Link to="/topup" className="btn-join-arena">
                 <span className="btn-icon">⚡</span>
                 <span>Join the Arena Now</span>
               </Link>
             </div>
+
+            {clientRelease?.releaseNotes && (
+              <div className="download-release-notes">
+                <span className="download-release-label">
+                  {clientRelease.version ? `Release v${clientRelease.version}:` : 'Release Notes:'}
+                </span>{' '}
+                {clientRelease.releaseNotes}
+              </div>
+            )}
 
             <div className="system-req-hint">
               <span>🖥️ System Requirements:</span> Intel Core i5 / AMD Ryzen 3 or higher • 8 GB RAM • GTX 1050 / RX 560 or better • Keyboard &amp; Mouse
@@ -861,9 +883,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─────────────────────────────────────────────────────────────
-          Footer
-      ───────────────────────────────────────────────────────────── */}
       <footer className="home-footer">
         <div className="footer-container">
           <div className="footer-top">

@@ -2,7 +2,6 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { CheckCircle, WarningCircle, Info, X, Warning } from '@phosphor-icons/react'
 import './Toast.css'
 
-/* ── Individual Toast Item ───────────────────────────────── */
 function ToastItem({ toast, onRemove }) {
   const timerRef = useRef(null)
 
@@ -44,7 +43,6 @@ function ToastItem({ toast, onRemove }) {
   )
 }
 
-/* ── Toast Container ─────────────────────────────────────── */
 export default function ToastContainer({ toasts, onRemove }) {
   if (!toasts.length) return null
   return (
@@ -56,7 +54,6 @@ export default function ToastContainer({ toasts, onRemove }) {
   )
 }
 
-/* ── useToast hook ───────────────────────────────────────── */
 export function useToast() {
   const [toasts, setToasts] = useState([])
 
