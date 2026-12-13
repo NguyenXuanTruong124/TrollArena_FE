@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Users, Package, CurrencyDollar,
@@ -73,6 +73,7 @@ const fmtPrice = (v, curr = 'VND') => {
 
 const fmtShortNumber = (val) => {
   if (!val || val === 0) return '0'
+  if (val >= 1000000000) return `${(val / 1000000000).toFixed(1).replace('.0', '')}B`
   if (val >= 1000000) return `${(val / 1000000).toFixed(1).replace('.0', '')}M`
   if (val >= 1000) return `${(val / 1000).toFixed(0)}k`
   return String(val)
@@ -85,6 +86,9 @@ export default function DashboardPage() {
   const [timeframe, setTimeframe] = useState('month')
   const [metricType, setMetricType] = useState('revenue')
   const [hoveredIndex, setHoveredIndex] = useState(null)
+  const [isDraggingChart, setIsDraggingChart] = useState(false)
+  const chartScrollRef = useRef(null)
+  const chartDragRef = useRef({ active: false, startX: 0, startScrollLeft: 0 })
 
   const [stats, setStats] = useState({
     totalUsers: 0,
@@ -190,40 +194,35 @@ export default function DashboardPage() {
       ? { value: growthVal, isUp: growthVal >= 0 }
       : null
 
+  const dauCount = analytics.users?.todayActiveUsers ?? 0
+
   const statCardsData = [
     {
-      label: 'Daily Gross Revenue',
-      value: fmtPrice(analytics.revenue?.today),
-      subtitle: 'Recognized from settled PayOS top-ups today',
+      label: 'Monthly Gross Revenue',
+      value: fmtPrice(analytics.revenue?.thisMonth),
+      subtitle: `Today: ${fmtPrice(analytics.revenue?.today)} · Prior month: ${fmtPrice(analytics.revenue?.lastMonth)}`,
+      trend: monthlyTrend,
       icon: Coins,
       color: 'green',
     },
     {
-      label: 'Monthly Gross Revenue',
-      value: fmtPrice(analytics.revenue?.thisMonth),
-      subtitle: `Prior month: ${fmtPrice(analytics.revenue?.lastMonth)}`,
-      trend: monthlyTrend,
-      icon: TrendUp,
-      color: 'amber',
-    },
-    {
-      label: 'Daily Active Users (DAU)',
-      value: `${(analytics.users?.todayActiveUsers ?? 0).toLocaleString()} players`,
+      label: 'Active Users (DAU)',
+      value: `${dauCount.toLocaleString()} ${dauCount === 1 ? 'player' : 'players'}`,
       subtitle: `${(analytics.users?.monthActiveUsers ?? 0).toLocaleString()} MAU this month`,
       icon: SignIn,
       color: 'purple',
     },
     {
-      label: 'Total Registered Users',
+      label: 'Registered Users',
       value: (analytics.users?.totalUsers ?? stats.totalUsers).toLocaleString(),
-      subtitle: `+${analytics.users?.newUsersToday ?? 0} new registrations today`,
+      subtitle: `+${analytics.users?.newUsersToday ?? 0} today`,
       icon: Users,
       color: 'blue',
     },
     {
       label: 'Recorded Matches',
       value: stats.totalMatches.toLocaleString(),
-      subtitle: 'Total persisted match history',
+      subtitle: 'Completed matches',
       icon: GameController,
       color: 'rose',
     },
@@ -247,6 +246,51 @@ export default function DashboardPage() {
 
   const peakIndex = values.indexOf(Math.max(...values))
   const peakItem = chartDataset[peakIndex] || null
+
+  const isScrollableChart = timeframe === 'day' && chartDataset.length > 14
+  const currentMonthLabel = new Date().toLocaleString('en-US', { month: 'short', year: 'numeric' })
+
+  useEffect(() => {
+    const el = chartScrollRef.current
+    if (!el) return
+    if (isScrollableChart) {
+      const todayDay = new Date().getDate()
+      if (todayDay > 14) {
+        el.scrollLeft = Math.max(0, (todayDay - 14) * 64)
+      } else {
+        el.scrollLeft = 0
+      }
+    } else {
+      el.scrollLeft = 0
+    }
+  }, [timeframe, chartDataset.length, isScrollableChart])
+
+  const handleChartMouseDown = (e) => {
+    if (!isScrollableChart || e.button !== 0) return
+    const el = chartScrollRef.current
+    if (!el) return
+    chartDragRef.current = {
+      active: true,
+      startX: e.pageX,
+      startScrollLeft: el.scrollLeft,
+    }
+    setIsDraggingChart(true)
+  }
+
+  const handleChartMouseMove = (e) => {
+    if (!chartDragRef.current.active) return
+    const el = chartScrollRef.current
+    if (!el) return
+    e.preventDefault()
+    const walk = e.pageX - chartDragRef.current.startX
+    el.scrollLeft = chartDragRef.current.startScrollLeft - walk
+  }
+
+  const stopChartDrag = () => {
+    if (!chartDragRef.current.active) return
+    chartDragRef.current.active = false
+    setIsDraggingChart(false)
+  }
 
   const yTicks = [
     maxVal,
@@ -291,9 +335,9 @@ export default function DashboardPage() {
           <div className="trend-title-group">
             <h3>Financial &amp; Activity Trend</h3>
             <p>
-              {timeframe === 'day' && 'Rolling 14-day performance (settled PayOS top-ups only)'}
-              {timeframe === 'month' && `Monthly breakdown for FY ${analytics.currentYear || new Date().getFullYear()} (settled PayOS top-ups only)`}
-              {timeframe === 'year' && 'Annual performance from first active fiscal year'}
+              {timeframe === 'day' && `Daily breakdown for ${currentMonthLabel} · Drag horizontally to scroll · Settled PayOS top-ups only`}
+              {timeframe === 'month' && `FY ${analytics.currentYear || new Date().getFullYear()} · Recognized from settled PayOS top-ups only`}
+              {timeframe === 'year' && 'Annual overview · Recognized from settled PayOS top-ups only'}
             </p>
           </div>
 
@@ -303,19 +347,19 @@ export default function DashboardPage() {
                 className={`trend-pill-btn ${timeframe === 'day' ? 'active' : ''}`}
                 onClick={() => setTimeframe('day')}
               >
-                📅 Daily
+                Daily
               </button>
               <button
                 className={`trend-pill-btn ${timeframe === 'month' ? 'active' : ''}`}
                 onClick={() => setTimeframe('month')}
               >
-                🗓️ Monthly
+                Monthly
               </button>
               <button
                 className={`trend-pill-btn ${timeframe === 'year' ? 'active' : ''}`}
                 onClick={() => setTimeframe('year')}
               >
-                📈 Annual
+                Annual
               </button>
             </div>
 
@@ -324,20 +368,20 @@ export default function DashboardPage() {
                 className={`trend-pill-btn ${metricType === 'revenue' ? 'active revenue' : ''}`}
                 onClick={() => setMetricType('revenue')}
               >
-                💰 Gross Revenue (VND)
+                Gross Revenue (VND)
               </button>
               <button
                 className={`trend-pill-btn ${metricType === 'logins' ? 'active logins' : ''}`}
                 onClick={() => setMetricType('logins')}
               >
-                👥 Active Users
+                Active Users
               </button>
             </div>
           </div>
         </div>
 
-        <div className="chart-canvas-area">
-          <div className="chart-y-axis">
+        <div className="chart-scroll-layout">
+          <div className="chart-y-axis-fixed">
             {yTicks.map((t, i) => (
               <span key={i} className="chart-y-tick">
                 {isRevenue ? fmtShortNumber(t) : t.toLocaleString()}
@@ -345,119 +389,134 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          <div className="chart-grid-lines">
-            {yTicks.map((_, i) => (
-              <div key={i} className="chart-grid-line" />
-            ))}
-          </div>
+          <div
+            ref={chartScrollRef}
+            className={`chart-scroll-viewport ${isScrollableChart ? 'scrollable' : ''} ${isDraggingChart ? 'dragging' : ''}`}
+            onMouseDown={handleChartMouseDown}
+            onMouseMove={handleChartMouseMove}
+            onMouseUp={stopChartDrag}
+            onMouseLeave={stopChartDrag}
+          >
+            <div
+              className="chart-scroll-inner"
+              style={isScrollableChart ? { width: `${chartDataset.length * 64}px` } : undefined}
+            >
+              <div className="chart-bars-area">
+                <div className="chart-grid-lines">
+                  {yTicks.map((_, i) => (
+                    <div key={i} className="chart-grid-line" />
+                  ))}
+                </div>
 
-          <div className="chart-bars-viewport">
-            {chartDataset.length === 0 ? (
-              <div style={{ textAlign: 'center', width: '100%', color: 'var(--text-dim)', alignSelf: 'center' }}>
-                Aggregating statistical data...
+                <div className="chart-bars-viewport">
+                  {chartDataset.length === 0 ? (
+                    <div style={{ textAlign: 'center', width: '100%', color: 'var(--text-dim)', alignSelf: 'center' }}>
+                      Aggregating statistical data...
+                    </div>
+                  ) : (
+                    chartDataset.map((d, index) => {
+                      const val = isRevenue ? d.revenue : d.logins
+                      const hasValue = val > 0
+                      const heightPercent = maxVal > 0 ? Math.max(hasValue ? 8 : 3, (val / maxVal) * 100) : 3
+                      const isHovered = hoveredIndex === index
+
+                      return (
+                        <div
+                          key={d.periodKey || d.label || index}
+                          className="chart-bar-col"
+                          onMouseEnter={() => setHoveredIndex(index)}
+                          onMouseLeave={() => setHoveredIndex(null)}
+                        >
+                          {isHovered && !isDraggingChart && (
+                            <div className="chart-bar-tooltip">
+                              <span className="tooltip-title">{d.label || d.shortLabel}</span>
+                              <span className="tooltip-value" style={{ color: isRevenue ? '#34d399' : '#a78bfa' }}>
+                                {isRevenue ? fmtPrice(val) : `${val.toLocaleString()} players`}
+                              </span>
+                            </div>
+                          )}
+                          <div
+                            className={`chart-bar-fill ${hasValue ? (isRevenue ? 'revenue' : 'logins') : 'empty'}`}
+                            style={{ height: `${heightPercent}%` }}
+                          />
+                        </div>
+                      )
+                    })
+                  )}
+                </div>
               </div>
-            ) : (
-              chartDataset.map((d, index) => {
-                const val = isRevenue ? d.revenue : d.logins
-                const hasValue = val > 0
-                const heightPercent = maxVal > 0 ? Math.max(hasValue ? 8 : 3, (val / maxVal) * 100) : 3
-                const isHovered = hoveredIndex === index
 
-                return (
-                  <div
-                    key={d.periodKey || d.label || index}
-                    className="chart-bar-col"
-                    onMouseEnter={() => setHoveredIndex(index)}
-                    onMouseLeave={() => setHoveredIndex(null)}
-                  >
-                    {isHovered && (
-                      <div className="chart-bar-tooltip">
-                        <span className="tooltip-title">{d.label || d.shortLabel}</span>
-                        <span className="tooltip-value" style={{ color: isRevenue ? '#34d399' : '#a78bfa' }}>
-                          {isRevenue ? fmtPrice(val) : `${val.toLocaleString()} players`}
-                        </span>
-                      </div>
-                    )}
+              <div className="chart-x-axis">
+                {chartDataset.map((d, index) => {
+                  const isHovered = hoveredIndex === index
+                  return (
                     <div
-                      className={`chart-bar-fill ${hasValue ? (isRevenue ? 'revenue' : 'logins') : 'empty'}`}
-                      style={{ height: `${heightPercent}%` }}
-                    />
-                  </div>
-                )
-              })
-            )}
-          </div>
-        </div>
-
-        <div className="chart-x-axis">
-          {chartDataset.map((d, index) => {
-            const isHovered = hoveredIndex === index
-            return (
-              <div
-                key={d.periodKey || d.shortLabel || index}
-                className={`chart-x-label ${isHovered ? 'highlighted' : ''}`}
-                title={d.label}
-              >
-                {d.shortLabel}
+                      key={d.periodKey || d.shortLabel || index}
+                      className={`chart-x-label ${isHovered ? 'highlighted' : ''}`}
+                      title={d.label}
+                    >
+                      {d.shortLabel}
+                    </div>
+                  )
+                })}
               </div>
-            )
-          })}
+            </div>
+          </div>
         </div>
 
         <div className="trend-summary-grid">
           <div className="trend-summary-box">
             <span className="trend-summary-box-label">
-              {isRevenue ? 'Period Recognized Revenue' : 'Period Active Users'} (
-              {chartDataset.length}{' '}
-              {timeframe === 'day'
-                ? 'Days'
-                : timeframe === 'month'
-                  ? 'Months'
-                  : chartDataset.length === 1
-                    ? 'Year'
-                    : 'Years'}
-              )
+              {isRevenue
+                ? timeframe === 'day'
+                  ? "Today's Revenue"
+                  : timeframe === 'month'
+                    ? `This Month's Revenue (${currentMonthLabel})`
+                    : `This Year's Revenue (${analytics.currentYear || new Date().getFullYear()})`
+                : timeframe === 'day'
+                  ? "Today's Active Users"
+                  : timeframe === 'month'
+                    ? `This Month's Active Users (${currentMonthLabel})`
+                    : `This Year's Active Users (${analytics.currentYear || new Date().getFullYear()})`}
             </span>
             <span className="trend-summary-box-value" style={{ color: isRevenue ? 'var(--success)' : 'var(--secondary)' }}>
-              {isRevenue ? fmtPrice(totalVal) : `${totalVal.toLocaleString()} active users`}
+              {isRevenue
+                ? fmtPrice(
+                    timeframe === 'day'
+                      ? analytics.revenue?.today
+                      : timeframe === 'month'
+                        ? analytics.revenue?.thisMonth
+                        : totalVal
+                  )
+                : (() => {
+                    const currentActive =
+                      timeframe === 'day'
+                        ? (analytics.users?.todayActiveUsers ?? 0)
+                        : timeframe === 'month'
+                          ? (analytics.users?.monthActiveUsers ?? 0)
+                          : totalVal
+                    return `${currentActive.toLocaleString()} ${currentActive === 1 ? 'player' : 'players'}`
+                  })()}
             </span>
             <span className="trend-summary-box-sub">
               {timeframe === 'day'
-                ? 'Rolling 14-day window'
+                ? new Date().toLocaleDateString('en-GB')
                 : timeframe === 'month'
-                  ? `FY ${analytics.currentYear || new Date().getFullYear()} (Jan–Dec)`
-                  : 'From launch year to present'}
+                  ? 'Settled PayOS top-ups this month'
+                  : 'Settled PayOS top-ups this year'}
             </span>
           </div>
 
           <div className="trend-summary-box">
             <span className="trend-summary-box-label">
-              {isRevenue
-                ? timeframe === 'day'
-                  ? 'Average Daily Revenue'
-                  : timeframe === 'month'
-                    ? 'Average Monthly Revenue'
-                    : 'Average Annual Revenue'
-                : timeframe === 'day'
-                  ? 'Average Daily Active Users'
-                  : timeframe === 'month'
-                    ? 'Average Monthly Active Users'
-                    : 'Average Annual Active Users'}
+              {timeframe === 'day' ? 'Highest Day' : timeframe === 'month' ? 'Highest Month' : 'Highest Year'}
             </span>
-            <span className="trend-summary-box-value">
-              {isRevenue
-                ? fmtPrice(avgVal)
-                : `${avgVal.toLocaleString()} players / ${timeframe === 'day' ? 'day' : timeframe === 'month' ? 'month' : 'year'}`}
-            </span>
-            <span className="trend-summary-box-sub">
-              {isRevenue ? 'Settled PayOS top-ups only' : 'Unique signed-in accounts'}
-            </span>
-          </div>
-
-          <div className="trend-summary-box">
-            <span className="trend-summary-box-label">Peak Reporting Period</span>
             <span className="trend-summary-box-value font-bold" style={{ color: 'var(--warning)' }}>
-              {peakItem ? (isRevenue ? fmtPrice(peakItem.revenue) : `${peakItem.logins.toLocaleString()} players`) : '—'}
+              {peakItem
+                ? isRevenue
+                  ? fmtPrice(peakItem.revenue)
+                  : `${peakItem.logins.toLocaleString()} ${peakItem.logins === 1 ? 'player' : 'players'}`
+                : '—'}
             </span>
             <span className="trend-summary-box-sub">
               {peakItem ? (peakItem.label || peakItem.shortLabel) : 'None recorded'}
@@ -465,12 +524,12 @@ export default function DashboardPage() {
           </div>
 
           <div className="trend-summary-box">
-            <span className="trend-summary-box-label">Cumulative Recognized Revenue</span>
+            <span className="trend-summary-box-label">Total Revenue (All Time)</span>
             <span className="trend-summary-box-value font-bold text-success">
               {fmtPrice(analytics.revenue?.total)}
             </span>
             <span className="trend-summary-box-sub">
-              {analytics.revenue?.totalTransactions ?? 0} settled PayOS orders (excludes pending/cancelled)
+              {analytics.revenue?.totalTransactions ?? 0} completed PayOS payments
             </span>
           </div>
         </div>
