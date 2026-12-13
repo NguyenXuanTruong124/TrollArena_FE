@@ -1270,7 +1270,7 @@ table.admin-table {
     --content-px: 32px;
     --content-py: 28px;
   }
-  .stats-grid { grid-template-columns: repeat(5, 1fr); }
+  .stats-grid { grid-template-columns: repeat(4, 1fr); }
 }
 
 /* ── Normal desktop (1024px – 1439px) ─── default ─────────── */
@@ -1294,7 +1294,7 @@ table.admin-table {
   .nav-section-label,
   .nav-badge { opacity: 0; width: 0; pointer-events: none; }
 
-  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* ── Tablet portrait (640px – 767px) ───────────────────────── */

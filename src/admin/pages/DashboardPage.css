@@ -116,20 +116,75 @@
   margin-top: 10px;
 }
 
-/* Y-Axis Labels & Grid Lines */
-.chart-y-axis {
-  position: absolute;
-  top: 10px;
-  bottom: 25px;
-  left: 0;
+/* Scrollable Chart Layout with Fixed Y-Axis */
+.chart-scroll-layout {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.chart-y-axis-fixed {
   width: 65px;
+  flex-shrink: 0;
+  height: 220px;
+  margin-top: 50px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-end;
-  padding-right: 10px;
+  padding-right: 12px;
   pointer-events: none;
   z-index: 1;
+}
+
+.chart-scroll-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 92, 246, 0.45) rgba(255, 255, 255, 0.05);
+}
+
+.chart-scroll-viewport::-webkit-scrollbar {
+  height: 6px;
+}
+
+.chart-scroll-viewport::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 999px;
+}
+
+.chart-scroll-viewport::-webkit-scrollbar-thumb {
+  background: rgba(139, 92, 246, 0.45);
+  border-radius: 999px;
+}
+
+.chart-scroll-viewport::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 92, 246, 0.7);
+}
+
+.chart-scroll-viewport.scrollable {
+  cursor: grab;
+}
+
+.chart-scroll-viewport.dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.chart-scroll-inner {
+  min-width: 100%;
+  position: relative;
+}
+
+.chart-bars-area {
+  position: relative;
+  height: 220px;
+  margin-top: 50px;
+  width: 100%;
 }
 
 .chart-y-tick {
@@ -141,10 +196,7 @@
 
 .chart-grid-lines {
   position: absolute;
-  top: 10px;
-  bottom: 25px;
-  left: 70px;
-  right: 0;
+  inset: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -161,10 +213,7 @@
 /* Bars Container */
 .chart-bars-viewport {
   position: absolute;
-  top: 10px;
-  bottom: 25px;
-  left: 70px;
-  right: 0;
+  inset: 0;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -269,7 +318,6 @@
 .chart-x-axis {
   display: flex;
   justify-content: space-between;
-  margin-left: 70px;
   padding-top: 8px;
   border-top: 1px solid var(--divider, rgba(255, 255, 255, 0.08));
   gap: 8px;
@@ -291,10 +339,10 @@
   font-weight: 700;
 }
 
-/* 4 Metrics Summary Strip */
+/* 3 Metrics Summary Strip */
 .trend-summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   margin-top: 24px;
   padding-top: 20px;
