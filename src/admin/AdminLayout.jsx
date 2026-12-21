@@ -28,7 +28,7 @@ const NAV_SECTIONS = [
   {
     label: 'Game',
     items: [
-      { label: 'Server Control', to: '/admin/server-control', icon: ShieldCheck, adminOnly: true },
+      //{ label: 'Server Control', to: '/admin/server-control', icon: ShieldCheck, adminOnly: true },
       { label: 'Matches',        to: '/admin/matches',      icon: GameController },
       { label: 'App Versions',   to: '/admin/app-versions', icon: AppWindow },
     ]
