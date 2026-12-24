@@ -44,7 +44,6 @@ export default function ItemsPage() {
     categoryId: '',
     price: 500,
     currencyType: 'coins',
-    stock: 100,
     status: 'active',
   })
 
@@ -106,7 +105,6 @@ export default function ItemsPage() {
       categoryId: categories[0]?.id || '',
       price: 500,
       currencyType: 'coins',
-      stock: 100,
       status: 'active',
     })
     setEditItem(null)
@@ -120,7 +118,6 @@ export default function ItemsPage() {
       categoryId: item.categoryId || item.category_id || item.categories?.id || categories[0]?.id || '',
       price: item.price,
       currencyType: item.currencyType || item.currency_type || 'coins',
-      stock: item.stock || 100,
       status: active ? 'active' : 'disabled',
     })
     setEditItem(item)
@@ -281,7 +278,6 @@ export default function ItemsPage() {
                 <th>Item Name</th>
                 <th>Category</th>
                 <th>Price</th>
-                <th>Stock</th>
                 <th>Status</th>
                 <th>Created At</th>
                 <th>Actions</th>
@@ -290,7 +286,7 @@ export default function ItemsPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-muted)' }}>
                     <ArrowClockwise size={20} className="spin" style={{ marginRight: 8, verticalAlign: 'middle' }} />
                     Loading items...
                   </td>
@@ -314,13 +310,6 @@ export default function ItemsPage() {
                     <span className="badge badge-info">{item.categories?.name || item.category || '—'}</span>
                   </td>
                   <td className="item-price">{fmtPrice(item.price, item.currencyType || item.currency_type)}</td>
-                  <td>
-                    {(item.stock || 100) < 50 ? (
-                      <span className="stock-warning">⚠️ {item.stock || 100}</span>
-                    ) : (
-                      <span className="stock-normal">{item.stock || 100}</span>
-                    )}
-                  </td>
                   <td>
                     <StatusBadge isActive={item.is_active ?? item.isActive ?? (item.status === 'active')} />
                   </td>
@@ -364,7 +353,7 @@ export default function ItemsPage() {
               ))}
               {paged.length === 0 && (
                 <tr>
-                  <td colSpan={7} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-dim)' }}>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '40px', color: 'var(--text-dim)' }}>
                     No items found
                   </td>
                 </tr>
